@@ -5,10 +5,13 @@ import {
   type FormEvent,
 } from "react";
 
-import { CONFIG } from "../public/config";
+import { CONFIG } from "../public/config"; // experienceLevels, careerStatuses, workModes, locations
 import { endpoints } from "../../api/endpoints";
 import { useCreate } from "../../hooks/useCreate";
 import { useApplyModal } from "./ApplyModalContext";
+import { useTaxonomy } from "../../hooks/useTaxonomy";
+import ConsentDialog from "../../components/apply/ConcentDialog";
+import ImageCropDialog from "../../components/apply/ImageCropDialog";
 
 interface TalentPoolResponse {
   detail: string;
@@ -18,6 +21,13 @@ interface TalentPoolResponse {
 export default function ApplyModal() {
   const { isOpen, close } = useApplyModal();
 
+  /* ---------- Dynamic taxonomy (API only) ---------- */
+  const {
+    categories,
+    sectors,
+    loading: taxonomyLoading,
+  } = useTaxonomy();
+
   // Existing
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,7 +35,12 @@ export default function ApplyModal() {
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
 
-  // New — taxonomy + filters
+  // Profile photo
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState("");
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+
+  // Taxonomy + filters
   const [category, setCategory] = useState("");
   const [sector, setSector] = useState("");
   const [role, setRole] = useState("");
@@ -36,6 +51,7 @@ export default function ApplyModal() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
 
   const {
     create,
@@ -43,12 +59,12 @@ export default function ApplyModal() {
     error: serverError,
   } = useCreate<TalentPoolResponse>();
 
-  /* Cascades derived from config */
+  /* ---------- Cascades derived from API ---------- */
   const categorySectors =
-    CONFIG.categories.find((c) => c.name === category)?.sectors ?? [];
+    categories.find((c) => c.name === category)?.sectors ?? [];
 
   const sectorRoles =
-    CONFIG.sectors.find((s) => s.name === sector)?.roles ?? [];
+    sectors.find((s) => s.name === sector)?.roles ?? [];
 
   const MAX_CV_BYTES = 5 * 1024 * 1024;
   const ACCEPTED_CV_TYPES = [
@@ -57,20 +73,45 @@ export default function ApplyModal() {
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ];
 
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+  /* Profile photo preview — deferred revoke to survive Strict Mode */
+  useEffect(() => {
+    if (!profilePhoto) {
+      setProfilePhotoPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(profilePhoto);
+    setProfilePhotoPreview(url);
+
+    return () => {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+  }, [profilePhoto]);
+
   /* Scroll lock + Escape */
   useEffect(() => {
     if (!isOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        if (pendingPhoto) {
+          setPendingPhoto(null);
+        } else if (consentOpen) {
+          if (!submitting) setConsentOpen(false);
+        } else {
+          close();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [isOpen, close]);
+  }, [isOpen, close, consentOpen, submitting, pendingPhoto]);
 
   /* Reset on close */
   useEffect(() => {
@@ -80,6 +121,8 @@ export default function ApplyModal() {
     setLink("");
     setCvFile(null);
     setMessage("");
+    setProfilePhoto(null);
+    setPendingPhoto(null);
     setCategory("");
     setSector("");
     setRole("");
@@ -89,6 +132,7 @@ export default function ApplyModal() {
     setWorkMode("");
     setErrors({});
     setSubmitted(false);
+    setConsentOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
@@ -115,22 +159,65 @@ export default function ApplyModal() {
     setErrors((prev) => ({ ...prev, cv: "" }));
   };
 
+  const handleProfilePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) return;
+
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setErrors((prev) => ({
+        ...prev,
+        profilePhoto: "Upload a JPG, PNG, or WEBP image.",
+      }));
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        profilePhoto: "Image is too large. Maximum size is 5 MB.",
+      }));
+      e.target.value = "";
+      return;
+    }
+
+    setErrors((prev) => ({ ...prev, profilePhoto: "" }));
+    setPendingPhoto(file);
+    e.target.value = "";
+  };
+
+  const handleCropConfirm = (cropped: File) => {
+    setProfilePhoto(cropped);
+    setPendingPhoto(null);
+  };
+
+  const handleCropCancel = () => {
+    setPendingPhoto(null);
+  };
+
+  const removeProfilePhoto = () => {
+    setProfilePhoto(null);
+    setPendingPhoto(null);
+    const input = document.getElementById(
+      "m-profile-photo",
+    ) as HTMLInputElement | null;
+    if (input) input.value = "";
+  };
+
   const validate = () => {
     const next: Record<string, string> = {};
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const trimmedEmail = email.trim();
 
     if (!fullName.trim()) next.fullName = "Enter your full name.";
-    if (!email.trim()) next.email = "Enter your email address.";
-    else if (!emailPattern.test(email))
+    if (!trimmedEmail) next.email = "Enter your email address.";
+    else if (!emailPattern.test(trimmedEmail))
       next.email = "Enter a valid email address.";
     if (!category) next.category = "Choose a category.";
     if (!sector) next.sector = "Choose a sector.";
     if (!role) next.role = "Choose the closest role.";
     if (!experienceLevel) next.experienceLevel = "Pick your level.";
     if (!location) next.location = "Choose a location.";
-    if (careerStatus && careerStatus === "" /* optional → skip */) {
-      // career status is optional; no error
-    }
     if (link && !/^https?:\/\/.+/.test(link))
       next.link = "Include https:// at the start of the link.";
 
@@ -138,10 +225,13 @@ export default function ApplyModal() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    setConsentOpen(true);
+  };
 
+  const proceedWithSubmit = async () => {
     const formData = new FormData();
     formData.append("full_name", fullName.trim());
     formData.append("email", email.trim());
@@ -154,6 +244,7 @@ export default function ApplyModal() {
     if (workMode) formData.append("work_mode", workMode);
     if (link) formData.append("link", link.trim());
     if (message) formData.append("message", message.trim());
+    if (profilePhoto) formData.append("profile_photo", profilePhoto);
     if (cvFile) formData.append("cv", cvFile);
 
     const result = await create(
@@ -161,7 +252,29 @@ export default function ApplyModal() {
       formData,
     );
 
-    if (result) setSubmitted(true);
+    if (result) {
+      setConsentOpen(false);
+      setSubmitted(true);
+    }
+  };
+
+  const resetAll = () => {
+    setSubmitted(false);
+    setFullName("");
+    setEmail("");
+    setLink("");
+    setCvFile(null);
+    setMessage("");
+    setProfilePhoto(null);
+    setPendingPhoto(null);
+    setCategory("");
+    setSector("");
+    setRole("");
+    setCareerStatus("");
+    setExperienceLevel("");
+    setLocation("");
+    setWorkMode("");
+    setErrors({});
   };
 
   const inputClass =
@@ -172,8 +285,9 @@ export default function ApplyModal() {
     "rounded-full border px-3 py-1.5 text-xs font-medium transition";
   const chipIdle =
     "border-line bg-surface text-ink-700 hover:border-brand-300 hover:bg-brand-50";
-  const chipActive =
-    "border-brand-500 bg-brand-500 text-white";
+  const chipActive = "border-brand-500 bg-brand-500 text-white";
+
+  const noCategories = !taxonomyLoading && categories.length === 0;
 
   return (
     <div
@@ -230,22 +344,7 @@ export default function ApplyModal() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSubmitted(false);
-                    setFullName("");
-                    setEmail("");
-                    setLink("");
-                    setCvFile(null);
-                    setMessage("");
-                    setCategory("");
-                    setSector("");
-                    setRole("");
-                    setCareerStatus("");
-                    setExperienceLevel("");
-                    setLocation("");
-                    setWorkMode("");
-                    setErrors({});
-                  }}
+                  onClick={resetAll}
                   className="rounded-lg border border-brand-500 px-4 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50"
                 >
                   Submit another
@@ -284,7 +383,84 @@ export default function ApplyModal() {
               errorClass={errorClass}
             />
 
-            {/* Category → Sector → Role cascade */}
+            {/* Profile photo with crop */}
+            <div className="flex flex-col gap-3 md:col-span-2">
+              <label className={labelClass}>
+                Profile photo
+                <span className="ml-1 font-normal text-ink-400">
+                  (optional — JPG, PNG, WEBP, max 5 MB)
+                </span>
+              </label>
+
+              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-4">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-ink-100">
+                  {profilePhotoPreview ? (
+                    <img
+                      src={profilePhotoPreview}
+                      alt="Profile preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-2xl font-semibold text-ink-400">
+                      {fullName.trim()
+                        ? fullName.trim().charAt(0).toUpperCase()
+                        : "?"}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-1 flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      htmlFor="m-profile-photo"
+                      className="cursor-pointer rounded-lg bg-brand-500 px-4 py-2 text-xs font-medium text-white transition hover:bg-brand-600"
+                    >
+                      {profilePhoto ? "Change photo" : "Upload photo"}
+                    </label>
+
+                    {profilePhoto && (
+                      <button
+                        type="button"
+                        onClick={removeProfilePhoto}
+                        className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-ink-600 hover:bg-ink-100"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  <input
+                    id="m-profile-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleProfilePhotoChange}
+                    className="sr-only"
+                  />
+
+                  <p className="text-xs text-ink-500">
+                    {profilePhoto
+                      ? `${profilePhoto.name} (${(
+                          profilePhoto.size / 1024
+                        ).toFixed(0)} KB — cropped)`
+                      : "Upload a professional photo. You'll crop it to a square; it's compressed automatically."}
+                  </p>
+                </div>
+              </div>
+
+              <div className={errorClass}>
+                {errors.profilePhoto ?? ""}
+              </div>
+            </div>
+
+            {/* ---------- Category → Sector → Role cascade (API-only) ---------- */}
+
+            {noCategories && (
+              <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-700 md:col-span-2">
+                Categories aren't available yet. Please try again later or
+                contact us directly.
+              </div>
+            )}
+
             <div className="flex flex-col gap-1.5">
               <label htmlFor="m-category" className={labelClass}>
                 Category
@@ -298,9 +474,16 @@ export default function ApplyModal() {
                   setRole("");
                 }}
                 className={inputClass}
+                disabled={taxonomyLoading || noCategories}
               >
-                <option value="">Select a category</option>
-                {CONFIG.categories.map((c) => (
+                <option value="">
+                  {taxonomyLoading
+                    ? "Loading categories…"
+                    : noCategories
+                      ? "No categories available"
+                      : "Select a category"}
+                </option>
+                {categories.map((c) => (
                   <option key={c.name} value={c.name}>
                     {c.name}
                   </option>
@@ -320,11 +503,13 @@ export default function ApplyModal() {
                   setSector(e.target.value);
                   setRole("");
                 }}
-                disabled={!category}
+                disabled={!category || categorySectors.length === 0}
                 className={inputClass}
               >
                 {!category ? (
                   <option value="">Select a category first</option>
+                ) : categorySectors.length === 0 ? (
+                  <option value="">No sectors in this category yet</option>
                 ) : (
                   <>
                     <option value="">Select a sector</option>
@@ -347,14 +532,18 @@ export default function ApplyModal() {
                 id="m-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                disabled={!sector}
+                disabled={!sector || sectorRoles.length === 0}
                 className={inputClass}
               >
                 {!sector ? (
                   <option value="">Select a sector first</option>
                 ) : (
                   <>
-                    <option value="">Select the closest role</option>
+                    <option value="">
+                      {sectorRoles.length === 0
+                        ? "No roles listed for this sector yet"
+                        : "Select the closest role"}
+                    </option>
                     {sectorRoles.map((r) => (
                       <option key={r} value={r}>
                         {r}
@@ -372,18 +561,18 @@ export default function ApplyModal() {
                 Experience level
               </label>
               <select
-          id="m-experience"
-          value={experienceLevel}
-          onChange={(e) => setExperienceLevel(e.target.value)}
-          className={inputClass}
-        >
-          <option value="">Select your level</option>
-          {CONFIG.experienceLevels.map((lvl) => (
-            <option key={lvl.value} value={lvl.value}>
-              {lvl.label}
-            </option>
-          ))}
-        </select>
+                id="m-experience"
+                value={experienceLevel}
+                onChange={(e) => setExperienceLevel(e.target.value)}
+                className={inputClass}
+              >
+                <option value="">Select your level</option>
+                {CONFIG.experienceLevels.map((lvl) => (
+                  <option key={lvl.value} value={lvl.value}>
+                    {lvl.label}
+                  </option>
+                ))}
+              </select>
               <div className={errorClass}>
                 {errors.experienceLevel ?? ""}
               </div>
@@ -394,19 +583,19 @@ export default function ApplyModal() {
                 Career status{" "}
                 <span className="font-normal text-ink-400">(optional)</span>
               </label>
-             <select
-  id="m-career"
-  value={careerStatus}
-  onChange={(e) => setCareerStatus(e.target.value)}
-  className={inputClass}
->
-  <option value="">Select your status</option>
-  {CONFIG.careerStatuses.map((s) => (
-    <option key={s.value} value={s.value}>
-      {s.label}
-    </option>
-  ))}
-</select>
+              <select
+                id="m-career"
+                value={careerStatus}
+                onChange={(e) => setCareerStatus(e.target.value)}
+                className={inputClass}
+              >
+                <option value="">Select your status</option>
+                {CONFIG.careerStatuses.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -435,23 +624,25 @@ export default function ApplyModal() {
                 <span className="font-normal text-ink-400">(optional)</span>
               </span>
               <div className="flex flex-wrap gap-2">
-  {CONFIG.workModes.map((mode) => {
-    const active = workMode === mode.value;
-    return (
-      <button
-        key={mode.value}
-        type="button"
-        onClick={() =>
-          setWorkMode((prev) => (prev === mode.value ? "" : mode.value))
-        }
-        className={`${chipBase} ${active ? chipActive : chipIdle}`}
-        aria-pressed={active}
-      >
-        {mode.label}
-      </button>
-    );
-  })}
-</div>
+                {CONFIG.workModes.map((mode) => {
+                  const active = workMode === mode.value;
+                  return (
+                    <button
+                      key={mode.value}
+                      type="button"
+                      onClick={() =>
+                        setWorkMode((prev) =>
+                          prev === mode.value ? "" : mode.value,
+                        )
+                      }
+                      className={`${chipBase} ${active ? chipActive : chipIdle}`}
+                      aria-pressed={active}
+                    >
+                      {mode.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="flex flex-col gap-1.5 md:col-span-2">
@@ -542,8 +733,13 @@ export default function ApplyModal() {
               </button>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || noCategories}
                 className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60"
+                title={
+                  noCategories
+                    ? "Categories are not set up yet"
+                    : undefined
+                }
               >
                 {submitting ? "Sending..." : "Send my profile"}
               </button>
@@ -551,6 +747,21 @@ export default function ApplyModal() {
           </form>
         )}
       </div>
+
+      <ConsentDialog
+        open={consentOpen}
+        submitting={submitting}
+        onAgree={proceedWithSubmit}
+        onCancel={() => setConsentOpen(false)}
+      />
+
+      {pendingPhoto && (
+        <ImageCropDialog
+          file={pendingPhoto}
+          onConfirm={handleCropConfirm}
+          onCancel={handleCropCancel}
+        />
+      )}
     </div>
   );
 }

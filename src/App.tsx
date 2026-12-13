@@ -28,6 +28,7 @@ import JobApplyPage from "./pages/job/JobApplyPage";
 import JobSeekerApplicationsPage from "./pages/job/JobSeekerApplicationsPage";
 import JobSeekerApplicationDetailPage from "./pages/job/JobSeekerApplicationsDetailPage";
 import CompanyJobsPage from "./pages/job/CompanyJobsPage";
+import ShortlistedApplicantsPage from "./pages/job/ShortlistedApplicantsPage";
 import JobEditPage from "./pages/job/JobEditPage";
 
 // Sidebar pages
@@ -158,6 +159,14 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedType="COMPANY">
                       <CompanyJobsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/company/shortlisted-applicants"
+                  element={
+                    <ProtectedRoute allowedType="COMPANY">
+                      <ShortlistedApplicantsPage />
                     </ProtectedRoute>
                   }
                 />

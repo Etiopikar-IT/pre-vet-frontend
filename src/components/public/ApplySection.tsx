@@ -1,10 +1,17 @@
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+  type ChangeEvent,
+} from "react";
 import { Link } from "react-router-dom";
 
-import { CONFIG } from "./config";
 import Reveal from "./Reveal";
 import { endpoints } from "../../api/endpoints";
 import { useCreate } from "../../hooks/useCreate";
+import { useTaxonomy } from "../../hooks/useTaxonomy";
+import ConsentDialog from "../../components/apply/ConcentDialog";
+import ImageCropDialog from "../../components/apply/ImageCropDialog";
 
 interface TalentPoolResponse {
   detail: string;
@@ -12,6 +19,12 @@ interface TalentPoolResponse {
 }
 
 export default function ApplySection() {
+  /* ---------- Dynamic taxonomy (API only) ---------- */
+  const {
+    sectors,
+    loading: taxonomyLoading,
+  } = useTaxonomy();
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [sector, setSector] = useState("");
@@ -19,8 +32,15 @@ export default function ApplySection() {
   const [link, setLink] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
+
+  // Profile photo
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState("");
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
 
   const {
     create,
@@ -29,8 +49,11 @@ export default function ApplySection() {
     reset: resetCreate,
   } = useCreate<TalentPoolResponse>();
 
+  /* Cascade derived from API */
   const sectorRoles =
-    CONFIG.sectors.find((s) => s.name === sector)?.roles ?? [];
+    sectors.find((s) => s.name === sector)?.roles ?? [];
+
+  const noSectors = !taxonomyLoading && sectors.length === 0;
 
   const MAX_CV_BYTES = 5 * 1024 * 1024;
   const ACCEPTED_CV_TYPES = [
@@ -38,6 +61,23 @@ export default function ApplySection() {
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ];
+
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+  /* Profile photo preview — deferred revoke to survive Strict Mode */
+  useEffect(() => {
+    if (!profilePhoto) {
+      setProfilePhotoPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(profilePhoto);
+    setProfilePhotoPreview(url);
+
+    return () => {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+  }, [profilePhoto]);
 
   const handleCvChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
@@ -66,13 +106,59 @@ export default function ApplySection() {
     setErrors((prev) => ({ ...prev, cv: "" }));
   };
 
+  const handleProfilePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) return;
+
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setErrors((prev) => ({
+        ...prev,
+        profilePhoto: "Upload a JPG, PNG, or WEBP image.",
+      }));
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        profilePhoto: "Image is too large. Maximum size is 5 MB.",
+      }));
+      e.target.value = "";
+      return;
+    }
+
+    setErrors((prev) => ({ ...prev, profilePhoto: "" }));
+    setPendingPhoto(file);
+    e.target.value = "";
+  };
+
+  const handleCropConfirm = (cropped: File) => {
+    setProfilePhoto(cropped);
+    setPendingPhoto(null);
+  };
+
+  const handleCropCancel = () => {
+    setPendingPhoto(null);
+  };
+
+  const removeProfilePhoto = () => {
+    setProfilePhoto(null);
+    setPendingPhoto(null);
+    const input = document.getElementById(
+      "profile-photo",
+    ) as HTMLInputElement | null;
+    if (input) input.value = "";
+  };
+
   const validate = () => {
     const next: Record<string, string> = {};
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const trimmedEmail = email.trim();
 
     if (!fullName.trim()) next.fullName = "Enter your full name.";
-    if (!email.trim()) next.email = "Enter your email address.";
-    else if (!emailPattern.test(email))
+    if (!trimmedEmail) next.email = "Enter your email address.";
+    else if (!emailPattern.test(trimmedEmail))
       next.email = "Enter a valid email address.";
     if (!sector) next.sector = "Choose a sector.";
     if (!role) next.role = "Choose the closest role.";
@@ -83,10 +169,15 @@ export default function ApplySection() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  /* Validate, then open the consent dialog — do NOT submit yet */
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    setConsentOpen(true);
+  };
 
+  /* Actual submission — only invoked after the user agrees */
+  const proceedWithSubmit = async () => {
     const formData = new FormData();
     formData.append("full_name", fullName.trim());
     formData.append("email", email.trim());
@@ -94,6 +185,7 @@ export default function ApplySection() {
     formData.append("role", role);
     if (link) formData.append("link", link.trim());
     if (message) formData.append("message", message.trim());
+    if (profilePhoto) formData.append("profile_photo", profilePhoto);
     if (cvFile) formData.append("cv", cvFile);
 
     const result = await create(
@@ -101,11 +193,16 @@ export default function ApplySection() {
       formData,
     );
 
-    if (result) setSubmitted(true);
+    if (result) {
+      setConsentOpen(false);
+      setSubmitted(true);
+    }
   };
 
   const handleReset = () => {
     setSubmitted(false);
+    setProfilePhoto(null);
+    setPendingPhoto(null);
     resetCreate();
   };
 
@@ -215,6 +312,123 @@ export default function ApplySection() {
                   labelClass={labelClass}
                 />
 
+                {/* Profile photo with crop */}
+                <div className="flex flex-col gap-2 md:col-span-2">
+                  <label className={labelClass}>
+                    Profile photo{" "}
+                    <span
+                      className="font-normal"
+                      style={{ color: "rgba(24,26,22,0.45)" }}
+                    >
+                      (optional — JPG, PNG, WEBP, max 5 MB)
+                    </span>
+                  </label>
+
+                  <div
+                    className="flex flex-wrap items-center gap-4 rounded-sm border p-4"
+                    style={{
+                      background: "var(--public-paper)",
+                      borderColor: errors.profilePhoto
+                        ? "var(--public-error)"
+                        : "rgba(24,26,22,0.25)",
+                    }}
+                  >
+                    <div
+                      className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border"
+                      style={{
+                        borderColor: "rgba(24,26,22,0.25)",
+                        background: "rgba(24,26,22,0.06)",
+                      }}
+                    >
+                      {profilePhotoPreview ? (
+                        <img
+                          src={profilePhotoPreview}
+                          alt="Profile preview"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span
+                          className="text-2xl font-semibold"
+                          style={{ color: "rgba(24,26,22,0.45)" }}
+                        >
+                          {fullName.trim()
+                            ? fullName.trim().charAt(0).toUpperCase()
+                            : "?"}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-1 flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label
+                          htmlFor="profile-photo"
+                          className="cursor-pointer rounded-sm px-4 py-2 text-[13px] font-medium"
+                          style={{
+                            background: "var(--public-teal)",
+                            color: "var(--public-paper)",
+                          }}
+                        >
+                          {profilePhoto ? "Change photo" : "Upload photo"}
+                        </label>
+
+                        {profilePhoto && (
+                          <button
+                            type="button"
+                            onClick={removeProfilePhoto}
+                            className="rounded-sm border px-4 py-2 text-[13px] font-medium"
+                            style={{
+                              borderColor: "rgba(24,26,22,0.25)",
+                              color: "rgba(24,26,22,0.75)",
+                              background: "var(--public-paper)",
+                            }}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+
+                      <input
+                        id="profile-photo"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleProfilePhotoChange}
+                        className="sr-only"
+                      />
+
+                      <p
+                        className="text-[12.5px]"
+                        style={{ color: "rgba(24,26,22,0.6)" }}
+                      >
+                        {profilePhoto
+                          ? `${profilePhoto.name} (${(
+                              profilePhoto.size / 1024
+                            ).toFixed(0)} KB — cropped)`
+                          : "Upload a professional photo. You'll crop it to a square; it's compressed automatically."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="min-h-[15px] text-[12.5px] text-[var(--public-error)]">
+                    {errors.profilePhoto ?? ""}
+                  </div>
+                </div>
+
+                {/* ---------- Sector → Role cascade (API only) ---------- */}
+
+                {noSectors && (
+                  <div
+                    className="rounded-sm border p-3 text-[13px] md:col-span-2"
+                    style={{
+                      background: "rgba(180,83,9,0.06)",
+                      borderColor: "rgba(180,83,9,0.35)",
+                      color: "rgb(146,64,14)",
+                    }}
+                  >
+                    Sectors aren't available yet. Please try again later, or
+                    contact us directly to apply.
+                  </div>
+                )}
+
                 <div className="flex flex-col gap-2">
                   <label htmlFor="sector" className={labelClass}>
                     Sector
@@ -227,10 +441,20 @@ export default function ApplySection() {
                       setRole("");
                     }}
                     className={inputClass}
-                    style={inputStyle}
+                    style={{
+                      ...inputStyle,
+                      opacity: taxonomyLoading || noSectors ? 0.6 : 1,
+                    }}
+                    disabled={taxonomyLoading || noSectors}
                   >
-                    <option value="">Select a sector</option>
-                    {CONFIG.sectors.map((s) => (
+                    <option value="">
+                      {taxonomyLoading
+                        ? "Loading sectors…"
+                        : noSectors
+                          ? "No sectors available"
+                          : "Select a sector"}
+                    </option>
+                    {sectors.map((s) => (
                       <option key={s.name} value={s.name}>
                         {s.name}
                       </option>
@@ -260,7 +484,11 @@ export default function ApplySection() {
                       <option value="">Select a sector first</option>
                     ) : (
                       <>
-                        <option value="">Select the closest role</option>
+                        <option value="">
+                          {sectorRoles.length === 0
+                            ? "No roles listed for this sector yet"
+                            : "Select the closest role"}
+                        </option>
                         {sectorRoles.map((r) => (
                           <option key={r} value={r}>
                             {r}
@@ -410,12 +638,17 @@ export default function ApplySection() {
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || noSectors}
                     className="w-full rounded-sm px-7 py-3.5 text-[15px] font-medium transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
                     style={{
                       background: "var(--public-teal)",
                       color: "var(--public-paper)",
                     }}
+                    title={
+                      noSectors
+                        ? "Sectors are not set up yet"
+                        : undefined
+                    }
                   >
                     {submitting ? "Sending..." : "Send my profile"}
                   </button>
@@ -425,6 +658,21 @@ export default function ApplySection() {
           </Reveal>
         )}
       </div>
+
+      <ConsentDialog
+        open={consentOpen}
+        submitting={submitting}
+        onAgree={proceedWithSubmit}
+        onCancel={() => setConsentOpen(false)}
+      />
+
+      {pendingPhoto && (
+        <ImageCropDialog
+          file={pendingPhoto}
+          onConfirm={handleCropConfirm}
+          onCancel={handleCropCancel}
+        />
+      )}
     </section>
   );
 }

@@ -130,24 +130,45 @@ function StatCard({
   return to ? <Link to={to}>{inner}</Link> : inner;
 }
 
-/* ---------- Small stat (secondary row) ---------- */
+/* ---------- Small stat (secondary row) — now supports `to` ---------- */
 function MiniStat({
   label,
   value,
   accent,
+  to,
 }: {
   label: string;
   value: number | string;
   accent: Accent;
+  to?: string;
 }) {
   const a = ACCENTS[accent];
-  return (
-    <div className="rounded-xl border border-line bg-surface px-4 py-3">
+
+  const inner = (
+    <div className="rounded-xl border border-line bg-surface px-4 py-3 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
         {label}
       </p>
-      <p className={`mt-1 text-xl font-semibold ${a.text}`}>{value}</p>
+      <div className="mt-1 flex items-baseline justify-between gap-2">
+        <p className={`text-xl font-semibold ${a.text}`}>{value}</p>
+        {to && (
+          <span
+            aria-hidden="true"
+            className="text-xs font-medium text-ink-400"
+          >
+            →
+          </span>
+        )}
+      </div>
     </div>
+  );
+
+  return to ? (
+    <Link to={to} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200 rounded-xl">
+      {inner}
+    </Link>
+  ) : (
+    inner
   );
 }
 
@@ -253,8 +274,15 @@ export default function DashboardPage() {
     jobs?.filter((j) => j.status === "REJECTED").length ?? 0;
 
   const totalApplications = applications?.length ?? 0;
+
+  // NOTE: your model uses "REVIEWING", not "REVIEWED".
+  // Adjusting to match the real choice value.
   const reviewedApplications =
-    applications?.filter((a) => a.status === "REVIEWED").length ?? 0;
+    applications?.filter((a) => a.status === "REVIEWING").length ?? 0;
+
+  const shortlistedApplications =
+    applications?.filter((a) => a.status === "SHORTLISTED").length ?? 0;
+
   const acceptedApplications =
     applications?.filter((a) => a.status === "ACCEPTED").length ?? 0;
   const rejectedApplications =
@@ -412,21 +440,25 @@ export default function DashboardPage() {
               label="Rejected"
               value={isBusy ? "—" : rejectedJobs}
               accent="rose"
+              to="/company/jobs"
             />
             <MiniStat
-              label="Total applicants"
-              value={isBusy ? "—" : totalApplications}
+              label="Shortlisted applicants"
+              value={isBusy ? "—" : shortlistedApplications}
               accent="blue"
+              to="/company/shortlisted-applicants"
             />
             <MiniStat
               label="In review"
               value={isBusy ? "—" : reviewedApplications}
               accent="amber"
+              to="/applications"
             />
             <MiniStat
               label="Accepted"
               value={isBusy ? "—" : acceptedApplications}
               accent="emerald"
+              to="/applications"
             />
           </>
         ) : (
@@ -435,21 +467,25 @@ export default function DashboardPage() {
               label="Rejected"
               value={isBusy ? "—" : rejectedApplications}
               accent="rose"
+              to="/applications"
             />
             <MiniStat
               label="Interviewing"
               value={isBusy ? "—" : reviewedApplications}
               accent="amber"
+              to="/applications"
             />
             <MiniStat
               label="Offers"
               value={isBusy ? "—" : acceptedApplications}
               accent="emerald"
+              to="/applications"
             />
             <MiniStat
               label="Completion"
               value={isBusy ? "—" : `${completionPct}%`}
               accent="purple"
+              to="/job-seeker/profile"
             />
           </>
         )}

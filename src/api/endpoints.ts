@@ -18,10 +18,9 @@ export const endpoints = {
     notificationsMarkAllRead: "/accounts/notifications/mark_all_read/",
     publicTalentPool: "/accounts/public/talent-pool/",
     team: "/accounts/team/",
-     faqs: "/accounts/faqs/",
+    faqs: "/accounts/faqs/",
     faqDetail: (id: number | string) => `/accounts/faqs/${id}/`,
-        publicStats: "/accounts/public/stats/",
-
+    publicStats: "/accounts/public/stats/",
   },
 
   jobs: {
@@ -32,10 +31,22 @@ export const endpoints = {
   applications: {
     list: "/applications/",
     detail: (id: number | string) => `/applications/${id}/`,
+    // Anonymized shortlisted applicants (company-scoped)
+    shortlisted: "/shortlisted-applicants/",
+    shortlistedDetail: (id: number | string) =>
+      `/shortlisted-applicants/${id}/`,
   },
 
   news: {
     list: "/news/",
     detail: (slug: string) => `/news/${slug}/`,
+  },
+
+  taxonomy: {
+    sectors: "/taxonomy/sectors/",
+    sectorDetail: (id: number | string) => `/taxonomy/sectors/${id}/`,
+    categories: "/taxonomy/categories/",
+    categoryDetail: (id: number | string) =>
+      `/taxonomy/categories/${id}/`,
   },
 } as const;
