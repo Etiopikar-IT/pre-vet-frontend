@@ -12,7 +12,7 @@ import JobApplyCTA from "../../components/jobs/jobDetail/JobApplyCTA";
 import JobOwnerActions from "../../components/jobs/jobDetail/JobOwnerActions";
 import ApplyModal from "../../components/jobs/jobDetail/ApplyModal";
 import RequestCreateModal from "../../components/company/RequestCreateModal";
-import PublicHeader from "../../components/public/PublicHeader";
+
 
 interface JobDetail {
   id: number;
