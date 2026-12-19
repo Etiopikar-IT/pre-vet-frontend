@@ -49,4 +49,11 @@ export const endpoints = {
     categoryDetail: (id: number | string) =>
       `/taxonomy/categories/${id}/`,
   },
+  billing: {
+    packages: "/billing/packages/",
+    paymentMethods: "/billing/payment-methods/",
+    requests: "/billing/requests/",
+    requestDetail: (id: string) => `/billing/requests/${id}/`,
+    uploadReceipt: (id: string) => `/billing/requests/${id}/upload-receipt/`,
+  },
 } as const;

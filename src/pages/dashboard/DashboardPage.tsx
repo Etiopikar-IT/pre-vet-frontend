@@ -255,6 +255,11 @@ export default function DashboardPage() {
   const { data: applications, loading: appsLoading } =
     useData<ApplicationItem[]>(endpoints.applications.list);
 
+  const { data: requests } = useData<{ id: string }[]>(
+    isCompany ? endpoints.billing.requests : "",
+  );
+const requestsCount = requests?.length ?? 0;
+
   const profileUrl = isCompany
     ? endpoints.accounts.company
     : endpoints.accounts.jobSeeker;
@@ -368,6 +373,14 @@ export default function DashboardPage() {
               accent="blue"
               icon={Icons.Briefcase}
               to="/company/jobs"
+            />
+            <StatCard
+              label="Applicant orders"
+              value={isBusy ? "—" : requestsCount} // count from useData
+              hint="Paid requests"
+              accent="purple"
+              icon={Icons.Users}
+              to="/company/requests"
             />
             <StatCard
               label="Published"

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext";
 import { useDetail } from "../../hooks/useDetail";
@@ -11,6 +11,7 @@ import JobDetailHeader from "../../components/jobs/jobDetail/JobDetailHeader";
 import JobApplyCTA from "../../components/jobs/jobDetail/JobApplyCTA";
 import JobOwnerActions from "../../components/jobs/jobDetail/JobOwnerActions";
 import ApplyModal from "../../components/jobs/jobDetail/ApplyModal";
+import RequestCreateModal from "../../components/company/RequestCreateModal";
 import PublicHeader from "../../components/public/PublicHeader";
 
 interface JobDetail {
@@ -63,6 +64,7 @@ export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const [applyOpen, setApplyOpen] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
 
   const { data: job, loading, error } = useDetail<JobDetail>(
     endpoints.jobs.list,
@@ -94,7 +96,6 @@ export default function JobDetailPage() {
 
   if (!job) {
     return (
-      
       <div className="min-h-[calc(100vh-64px)] bg-page px-6 py-12">
         <div className="mx-auto max-w-3xl">
           <div className="rounded-2xl border border-line bg-surface p-12 text-center">
@@ -127,12 +128,34 @@ export default function JobDetailPage() {
       />
     );
   } else if (isOwner) {
-    actions = <JobOwnerActions  />;
+    actions = (
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+        <JobOwnerActions />
+
+        <Link
+          to="/company/requests"
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-700 transition hover:bg-page"
+        >
+          View requests
+        </Link>
+
+        {job.status === "PUBLISHED" && (
+          <button
+            type="button"
+            onClick={() => setRequestOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+          >
+            Request qualified applicants
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
+      </div>
+    );
   }
 
   return (
     <>
-    <PublicHeader />
+      {/* <PublicHeader /> */}
       <div className="min-h-[calc(100vh-64px)] bg-page px-6 py-10">
         <div className="mx-auto max-w-3xl">
           <div className="mb-6">
@@ -193,6 +216,14 @@ export default function JobDetailPage() {
             companyName={job.company_name}
             open={applyOpen}
             onClose={() => setApplyOpen(false)}
+          />
+        )}
+
+        {isOwner && requestOpen && (
+          <RequestCreateModal
+            defaultJobId={String(job.id)}
+            onClose={() => setRequestOpen(false)}
+            onCreated={() => setRequestOpen(false)}
           />
         )}
       </div>

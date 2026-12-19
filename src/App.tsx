@@ -41,6 +41,8 @@ import NewsDetailPage from "./components/news/NewsDetailPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import ChangePasswordPage from "./pages/auth/ChangePasswordPage";
+import CompanyRequestsPage from "./pages/company/CompanyRequestsPage";
+import CompanyRequestDetailPage from "./pages/company/CompanyRequestDetailPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -159,6 +161,22 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedType="COMPANY">
                       <CompanyJobsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/company/requests"
+                  element={
+                    <ProtectedRoute allowedType="COMPANY">
+                      <CompanyRequestsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/company/requests/:id"
+                  element={
+                    <ProtectedRoute allowedType="COMPANY">
+                      <CompanyRequestDetailPage />
                     </ProtectedRoute>
                   }
                 />
