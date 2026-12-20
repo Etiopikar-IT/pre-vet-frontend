@@ -57,7 +57,7 @@ interface PaymentMethodShape {
 interface RequestDetail {
   id: string;
   reference: string;
-  job: string;
+  job: string | null;
   package: PackageShape;
   price_paid: string;
   currency: string;

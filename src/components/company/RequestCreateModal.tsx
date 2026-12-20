@@ -8,6 +8,8 @@ import { useTaxonomy } from "../../hooks/useTaxonomy";
 
 import StatusBanner from "../common/StatusBanner";
 
+/* ---------- Types ---------- */
+
 interface PackageItem {
   id: string;
   name: string;
@@ -80,11 +82,69 @@ const LOCATIONS = [
 ];
 
 type Step =
+  | "requirements"
   | "job"
   | "package"
   | "payment-method"
-  | "requirements"
   | "payment";
+
+/* ---------- Friendly error translation ---------- */
+
+/**
+ * Convert a backend error string into a human-friendly message.
+ * Hides the raw DRF wording behind clearer copy.
+ */
+function friendlyError(raw: string): string {
+  const s = raw.toLowerCase();
+
+  if (s.includes("no approved candidates") || s.includes("pool")) {
+    return "No approved candidates are available right now. Our team is adding new talent every week — please check back soon, or contact support.";
+  }
+
+  if (s.includes("only 0 qualified") || s.includes("no candidates match")) {
+    return "No approved candidates match these requirements yet. Try loosening a filter, or wait — new candidates are reviewed weekly.";
+  }
+
+  if (s.includes("qualified applicants match")) {
+    // e.g. "Only 3 qualified applicants match…"
+    const match = raw.match(/only\s+(\d+)/i);
+    const n = match ? match[1] : "a few";
+    return `Only ${n} approved candidate${n === "1" ? "" : "s"} match this filter. Choose a smaller package or relax the filters.`;
+  }
+
+  if (s.includes("payment method not found")) {
+    return "That payment method is no longer available. Please refresh and try again.";
+  }
+
+  if (s.includes("package not found")) {
+    return "That package is no longer available. Please refresh and pick another.";
+  }
+
+  if (s.includes("job not found")) {
+    return "That job could not be found for your company.";
+  }
+
+  if (s.includes("this field may not be null")) {
+    return "Some information is missing. Please review the form and try again.";
+  }
+
+  if (s.includes("this field is required")) {
+    return "Some information is missing. Please review the form and try again.";
+  }
+
+  if (s.includes("must be a valid uuid")) {
+    return "One of the selections was invalid. Please go back and re-select.";
+  }
+
+  if (s.includes("unauthorized") || s.includes("401")) {
+    return "Your session has expired. Please refresh the page and log in again.";
+  }
+
+  // Fallback — show the raw message but without the technical field prefix
+  return raw.replace(/^[a-z_]+:\s*/i, "").replace(/\.$/, "");
+}
+
+/* ---------- Component ---------- */
 
 export default function RequestCreateModal({
   onClose,
@@ -122,16 +182,30 @@ export default function RequestCreateModal({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const initialStep: Step = defaultJobId ? "package" : "job";
+  const steps: { key: Step; label: string }[] = [
+    { key: "requirements", label: "Requirements" },
+    ...(defaultJobId ? [] : [{ key: "job" as Step, label: "Job (optional)" }]),
+    { key: "package", label: "Package" },
+    { key: "payment-method", label: "Payment method" },
+    { key: "payment", label: "Payment" },
+  ];
+
+  const initialStep: Step = "requirements";
   const [step, setStep] = useState<Step>(initialStep);
 
-  const { create, loading: creating, error: createError } =
-    useCreate<CreatedRequest>();
+  const {
+    create,
+    loading: creating,
+    error: createError,
+    reset: resetCreate,
+  } = useCreate<CreatedRequest>();
 
   const categorySectors =
     categories.find((c) => c.name === reqCategory)?.sectors ?? [];
   const sectorRoles =
     sectors.find((s) => s.name === reqSector)?.roles ?? [];
+
+  const currentIndex = steps.findIndex((s) => s.key === step);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -145,9 +219,42 @@ export default function RequestCreateModal({
     if (defaultJobId) setJobId(defaultJobId);
   }, [defaultJobId]);
 
+  useEffect(() => {
+    if (createError) resetCreate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packageId, methodId, jobId, reqCategory, reqSector, reqRole]);
+
+  const nextStep = (): Step | null => {
+    const idx = steps.findIndex((s) => s.key === step);
+    if (idx < 0 || idx === steps.length - 1) return null;
+    return steps[idx + 1].key;
+  };
+
+  const prevStep = (): Step | null => {
+    const idx = steps.findIndex((s) => s.key === step);
+    if (idx <= 0) return null;
+    return steps[idx - 1].key;
+  };
+
+  const canContinue = (): boolean => {
+    if (step === "requirements") return true;
+    if (step === "job") return true;
+    if (step === "package") return Boolean(packageId);
+    if (step === "payment-method") return Boolean(methodId);
+    return true;
+  };
+
   const submitCreateAndGoToPayment = async () => {
-    const req = await create(endpoints.billing.requests, {
-      job: jobId,
+    if (!packageId || !methodId) {
+      console.warn("[RequestCreateModal] blocked — missing selections:", {
+        packageId,
+        methodId,
+      });
+      return;
+    }
+
+    const payload = {
+      job: jobId || null,
       package: packageId,
       payment_method: methodId,
       requirements,
@@ -159,11 +266,31 @@ export default function RequestCreateModal({
       required_career_status: reqCareerStatus,
       required_location: reqLocation,
       required_skills: reqSkills,
-    });
+    };
+
+    const req = await create(endpoints.billing.requests, payload);
+
     if (req) {
       setCreated(req);
       setStep("payment");
     }
+  };
+
+  const continueNext = () => {
+    if (!canContinue()) return;
+    const next = nextStep();
+    if (!next) return;
+    if (next === "payment") {
+      submitCreateAndGoToPayment();
+      return;
+    }
+    setStep(next);
+  };
+
+  const goBack = () => {
+    const prev = prevStep();
+    if (!prev) return;
+    setStep(prev);
   };
 
   const submitReceipt = async () => {
@@ -184,59 +311,8 @@ export default function RequestCreateModal({
     }
   };
 
-  const allSteps: { key: Step; label: string }[] = [
-    ...(defaultJobId ? [] : [{ key: "job" as Step, label: "Job" }]),
-    { key: "package", label: "Package" },
-    { key: "payment-method", label: "Payment method" },
-    { key: "requirements", label: "Requirements" },
-    { key: "payment", label: "Payment" },
-  ];
-  const currentIndex = allSteps.findIndex((s) => s.key === step);
-
-  const canContinue = () => {
-    if (step === "job") return Boolean(jobId);
-    if (step === "package") return Boolean(packageId);
-    if (step === "payment-method") return Boolean(methodId);
-    return true;
-  };
-
-  const goBack = () => {
-    if (step === "job") return;
-    if (step === "package") {
-      setStep(defaultJobId ? "package" : "job");
-      return;
-    }
-    if (step === "payment-method") {
-      setStep("package");
-      return;
-    }
-    if (step === "requirements") {
-      setStep("payment-method");
-      return;
-    }
-  };
-
-  const continueNext = () => {
-    if (step === "job") {
-      if (!jobId) return;
-      setStep("package");
-      return;
-    }
-    if (step === "package") {
-      if (!packageId) return;
-      setStep("payment-method");
-      return;
-    }
-    if (step === "payment-method") {
-      if (!methodId) return;
-      setStep("requirements");
-      return;
-    }
-    if (step === "requirements") {
-      submitCreateAndGoToPayment();
-      return;
-    }
-  };
+  /* Pre-computed friendly error — used by the banner */
+  const friendlyCreateError = createError ? friendlyError(createError) : null;
 
   return (
     <div
@@ -251,12 +327,14 @@ export default function RequestCreateModal({
         <div className="flex items-start justify-between gap-4 border-b border-line p-6">
           <div>
             <h2 className="text-xl font-semibold text-ink-800">
-              {step === "payment" ? "Complete your payment" : "Request applicants"}
+              {step === "payment"
+                ? "Complete your payment"
+                : "Request qualified applicants"}
             </h2>
             <p className="mt-1 text-sm text-ink-500">
               {step === "payment"
                 ? "Send the amount using any method below, then upload the receipt."
-                : "Fill in the steps below to order qualified applicants."}
+                : "Tell us who you need first — then choose a package and payment method."}
             </p>
           </div>
           <button
@@ -270,10 +348,10 @@ export default function RequestCreateModal({
         </div>
 
         {/* Step indicator */}
-        {step !== "payment" && allSteps.length > 1 && (
+        {step !== "payment" && steps.length > 1 && (
           <div className="border-b border-line bg-page/30 px-6 py-3">
             <ol className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-              {allSteps.map((s, i) => {
+              {steps.map((s, i) => {
                 const isCurrent = s.key === step;
                 const isDone = i < currentIndex;
                 return (
@@ -300,7 +378,7 @@ export default function RequestCreateModal({
                     >
                       {s.label}
                     </span>
-                    {i < allSteps.length - 1 && (
+                    {i < steps.length - 1 && (
                       <span aria-hidden="true" className="text-ink-300">
                         →
                       </span>
@@ -314,126 +392,13 @@ export default function RequestCreateModal({
 
         {/* Body */}
         <div className="grid gap-4 p-6">
-          {step === "job" && (
-            <>
-              <SelectField
-                label="Which job is this request for?"
-                value={jobId}
-                onChange={setJobId}
-                options={(jobs ?? []).map((j) => ({
-                  value: j.id,
-                  label: j.title,
-                }))}
-                placeholder="Select a job"
-              />
-              <p className="text-xs text-ink-500">
-                The applicants will be vetted from your approved talent pool
-                and matched against your requirements.
-              </p>
-            </>
-          )}
-
-          {step === "package" && (
-            <>
-              <p className="text-sm text-ink-600">
-                How many qualified applicants do you want?
-              </p>
-              <div className="grid gap-3">
-                {(packages ?? []).map((p) => {
-                  const active = packageId === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setPackageId(p.id)}
-                      className={`flex w-full items-start justify-between gap-4 rounded-xl border p-4 text-left transition ${
-                        active
-                          ? "border-brand-500 bg-brand-50"
-                          : "border-line bg-surface hover:border-brand-300"
-                      }`}
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-ink-800">
-                          {p.name}
-                        </p>
-                        <p className="mt-1 text-xs text-ink-500">
-                          {p.description || "—"}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-lg font-semibold text-ink-800">
-                          {p.price} {p.currency}
-                        </p>
-                        <p className="text-xs text-ink-500">
-                          {p.applicant_count} applicant
-                          {p.applicant_count === 1 ? "" : "s"}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-                {(packages ?? []).length === 0 && (
-                  <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-ink-500">
-                    No packages are configured yet.
-                  </p>
-                )}
-              </div>
-            </>
-          )}
-
-          {step === "payment-method" && (
-            <>
-              <p className="text-sm text-ink-600">
-                How will you pay? You'll see the exact account details on the
-                final screen.
-              </p>
-              <div className="grid gap-3">
-                {(methods ?? []).map((m) => {
-                  const active = methodId === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMethodId(m.id)}
-                      className={`flex w-full items-start justify-between gap-4 rounded-xl border p-4 text-left transition ${
-                        active
-                          ? "border-brand-500 bg-brand-50"
-                          : "border-line bg-surface hover:border-brand-300"
-                      }`}
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-ink-800">
-                          {m.label}
-                        </p>
-                        <p className="mt-1 text-xs text-ink-500">
-                          {m.kind_display}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right text-xs text-ink-500">
-                        {m.account_name}
-                        <br />
-                        {m.account_number && (
-                          <span className="font-mono">{m.account_number}</span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-                {(methods ?? []).length === 0 && (
-                  <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-ink-500">
-                    No payment methods are configured yet.
-                  </p>
-                )}
-              </div>
-            </>
-          )}
-
+          {/* ---------- STEP: Requirements ---------- */}
           {step === "requirements" && (
             <>
               <p className="text-sm text-ink-600">
-                <strong>Optional.</strong> Leave blank to accept any approved
-                candidate. Any field you set will filter the pool — if too few
-                match, we'll tell you before we charge you.
+                <strong>Optional.</strong> Leave blank to accept any
+                approved candidate. Any field you set will filter the pool
+                — if too few match, we'll tell you before we charge you.
               </p>
 
               <div className="grid gap-3 md:grid-cols-2">
@@ -539,6 +504,126 @@ export default function RequestCreateModal({
             </>
           )}
 
+          {/* ---------- STEP: Job ---------- */}
+          {step === "job" && (
+            <>
+              <SelectField
+                label="Which job is this request for? (optional)"
+                value={jobId}
+                onChange={setJobId}
+                options={(jobs ?? []).map((j) => ({
+                  value: j.id,
+                  label: j.title,
+                }))}
+                placeholder="No specific job — general candidate request"
+              />
+              <p className="text-xs text-ink-500">
+                You can order candidates without posting a job. Pick a job
+                if you have one open — it helps us organize your requests.
+              </p>
+            </>
+          )}
+
+          {/* ---------- STEP: Package ---------- */}
+          {step === "package" && (
+            <>
+              <p className="text-sm text-ink-600">
+                How many qualified applicants do you want?
+              </p>
+              <div className="grid gap-3">
+                {(packages ?? []).map((p) => {
+                  const active = packageId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPackageId(p.id)}
+                      className={`flex w-full items-start justify-between gap-4 rounded-xl border p-4 text-left transition ${
+                        active
+                          ? "border-brand-500 bg-brand-50"
+                          : "border-line bg-surface hover:border-brand-300"
+                      }`}
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-ink-800">
+                          {p.name}
+                        </p>
+                        <p className="mt-1 text-xs text-ink-500">
+                          {p.description || "—"}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-lg font-semibold text-ink-800">
+                          {p.price} {p.currency}
+                        </p>
+                        <p className="text-xs text-ink-500">
+                          {p.applicant_count} applicant
+                          {p.applicant_count === 1 ? "" : "s"}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+                {(packages ?? []).length === 0 && (
+                  <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-ink-500">
+                    No packages are configured yet.
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* ---------- STEP: Payment method ---------- */}
+          {step === "payment-method" && (
+            <>
+              <p className="text-sm text-ink-600">
+                How will you pay? You'll get the exact account details
+                after creating the request.
+              </p>
+              <div className="grid gap-3">
+                {(methods ?? []).map((m) => {
+                  const active = methodId === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMethodId(m.id)}
+                      className={`flex w-full items-start justify-between gap-4 rounded-xl border p-4 text-left transition ${
+                        active
+                          ? "border-brand-500 bg-brand-50"
+                          : "border-line bg-surface hover:border-brand-300"
+                      }`}
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-ink-800">
+                          {m.label}
+                        </p>
+                        <p className="mt-1 text-xs text-ink-500">
+                          {m.kind_display}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right text-xs text-ink-500">
+                        {m.account_name}
+                        <br />
+                        {m.account_number && (
+                          <span className="font-mono">
+                            {m.account_number}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+                {(methods ?? []).length === 0 && (
+                  <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-ink-500">
+                    No payment methods are configured yet.
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* ---------- STEP: Payment ---------- */}
           {step === "payment" && created && (
             <>
               <div className="rounded-xl bg-brand-50 p-4">
@@ -549,8 +634,8 @@ export default function RequestCreateModal({
                   {created.reference}
                 </p>
                 <p className="mt-2 text-xs text-brand-700/80">
-                  Use this reference as the payment memo so we can match your
-                  transfer.
+                  Use this reference as the payment memo so we can match
+                  your transfer.
                 </p>
               </div>
 
@@ -592,7 +677,9 @@ export default function RequestCreateModal({
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
-                  onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) =>
+                    setReceiptFile(e.target.files?.[0] ?? null)
+                  }
                   className="text-sm text-ink-700"
                 />
                 {receiptFile && (
@@ -609,8 +696,11 @@ export default function RequestCreateModal({
             </>
           )}
 
-          {createError && step !== "payment" && (
-            <StatusBanner variant="error">{createError}</StatusBanner>
+          {/* ---------- Friendly error banner ---------- */}
+          {friendlyCreateError && step !== "payment" && (
+            <StatusBanner variant="warning">
+              <strong>Almost there:</strong> {friendlyCreateError}
+            </StatusBanner>
           )}
 
           {/* ---------- Footer ---------- */}
@@ -628,18 +718,24 @@ export default function RequestCreateModal({
                 type="button"
                 onClick={continueNext}
                 disabled={creating || !canContinue()}
+                title={
+                  !canContinue() && step === "payment-method"
+                    ? "Select a payment method to continue"
+                    : !canContinue() && step === "package"
+                      ? "Select a package to continue"
+                      : undefined
+                }
                 className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-60"
               >
                 {creating
                   ? "Creating…"
-                  : step === "requirements"
+                  : nextStep() === "payment"
                     ? "Create request & continue"
                     : "Continue"}
               </button>
             </div>
           ) : (
             <div className="mt-2 flex flex-col gap-3">
-              {/* Primary action — upload payment */}
               <button
                 type="button"
                 disabled={uploading || !receiptFile}
@@ -649,7 +745,6 @@ export default function RequestCreateModal({
                 {uploading ? "Uploading…" : "Upload payment receipt"}
               </button>
 
-              {/* Secondary action — defer */}
               <button
                 type="button"
                 onClick={onClose}

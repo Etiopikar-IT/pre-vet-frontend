@@ -326,23 +326,34 @@ const requestsCount = requests?.length ?? 0;
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       {/* Greeting */}
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-ink-800">
-            Welcome back
-          </h1>
-          <p className="mt-1.5 text-sm text-ink-500">{user.email}</p>
-        </div>
+     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 className="text-3xl font-bold text-ink-800">
+      Welcome back
+    </h1>
+    <p className="mt-1.5 text-sm text-ink-500">{user.email}</p>
+  </div>
 
-        <Link
-          to={isCompany ? "/company/jobs/new" : "/jobs"}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
-        >
-          {isCompany ? "Post a new job" : "Find jobs"}
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
+  {/* Right-side button group — both links live here */}
+  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    {isCompany && (
+      <Link
+        to="/company/requests?new=1"
+        className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-page"
+      >
+        Request candidates
+      </Link>
+    )}
 
+    <Link
+      to={isCompany ? "/company/jobs/new" : "/jobs"}
+      className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+    >
+      {isCompany ? "Post a new job" : "Find jobs"}
+      <span aria-hidden="true">→</span>
+    </Link>
+  </div>
+</div>
       {/* Missing profile banner */}
       {!profileLoading && !profile && (
         <StatusBanner variant="warning" className="mb-6">

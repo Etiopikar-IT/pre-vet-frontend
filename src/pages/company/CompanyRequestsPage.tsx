@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+
 
 import { useAuth } from "../../context/AuthContext";
 import { useData } from "../../hooks/useData";
@@ -15,7 +16,7 @@ import { api } from "../../api/api";
 export interface RequestItem {
   id: string;
   reference: string;
-  job: string;
+  job: string | null;
   package: {
     id: string;
     name: string;
@@ -84,23 +85,36 @@ const STATUS_TONE: Record<string, string> = {
 /* ---------- Page ---------- */
 
 export default function CompanyRequestsPage() {
-  const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading } = useAuth();
   const isCompany = user?.user_type === "COMPANY";
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [createOpen, setCreateOpen] = useState(
+    searchParams.get("new") === "1",
+  );
+
+  // Guard: only fire when auth is settled AND user is a company
+  const url =
+    !authLoading && isCompany ? endpoints.billing.requests : "";
 
   const {
     data: requests,
     loading,
     error,
     refetch,
-  } = useData<RequestItem[]>(
-    isCompany ? endpoints.billing.requests : "",
-  );
-
-  const [createOpen, setCreateOpen] = useState(false);
+  } = useData<RequestItem[]>(url);
 
   if (authLoading) return <LoadingSpinner label="Loading…" />;
   if (!user) return <Navigate to="/login" replace />;
   if (!isCompany) return <Navigate to="/dashboard" replace />;
+
+  const closeCreate = () => {
+    setCreateOpen(false);
+    if (searchParams.get("new")) {
+      searchParams.delete("new");
+      setSearchParams(searchParams, { replace: true });
+    }
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
@@ -167,9 +181,9 @@ export default function CompanyRequestsPage() {
 
       {createOpen && (
         <RequestCreateModal
-          onClose={() => setCreateOpen(false)}
+          onClose={closeCreate}
           onCreated={() => {
-            setCreateOpen(false);
+            closeCreate();
             refetch();
           }}
         />
