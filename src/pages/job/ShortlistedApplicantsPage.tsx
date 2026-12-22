@@ -9,7 +9,7 @@ import { endpoints } from "../../api/endpoints";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import StatusBanner from "../../components/common/StatusBanner";
 
-/* ---------- Types (matches ShortlistedApplicantSerializer) ---------- */
+/* ---------- Types (matches anonymized ShortlistedApplicantSerializer) ---------- */
 interface ShortlistedApplicant {
   id: string;
   candidate_ref: string;
@@ -24,9 +24,6 @@ interface ShortlistedApplicant {
   about: string;
   education: string;
   experience: string;
-  cover_letter: string;
-  status: string;
-  applied_at: string;
 }
 
 /* ---------- Skill chip parsing ---------- */
@@ -39,28 +36,6 @@ function parseSkills(raw: string): string[] {
     .slice(0, 8);
 }
 
-/* ---------- Relative time ---------- */
-function formatRelative(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-
-  const diff = Date.now() - d.getTime();
-  const sec = Math.floor(diff / 1000);
-  const min = Math.floor(sec / 60);
-  const hr = Math.floor(min / 60);
-  const day = Math.floor(hr / 24);
-
-  if (sec < 60) return "just now";
-  if (min < 60) return `${min}m ago`;
-  if (hr < 24) return `${hr}h ago`;
-  if (day < 7) return `${day}d ago`;
-
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-}
-
 /* ---------- Applicant card ---------- */
 function ApplicantCard({ applicant }: { applicant: ShortlistedApplicant }) {
   const [expanded, setExpanded] = useState(false);
@@ -71,14 +46,9 @@ function ApplicantCard({ applicant }: { applicant: ShortlistedApplicant }) {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
-              {applicant.candidate_ref}
-            </span>
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-              {applicant.status}
-            </span>
-          </div>
+          <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+            {applicant.candidate_ref}
+          </span>
 
           <h3 className="mt-2 text-lg font-semibold text-ink-800">
             {applicant.professional_title || applicant.role || "Candidate"}
@@ -90,10 +60,6 @@ function ApplicantCard({ applicant }: { applicant: ShortlistedApplicant }) {
               .join(" · ") || "Uncategorized"}
           </p>
         </div>
-
-        <span className="shrink-0 text-xs text-ink-500">
-          Applied {formatRelative(applicant.applied_at)}
-        </span>
       </div>
 
       {/* Meta pills */}
@@ -139,9 +105,6 @@ function ApplicantCard({ applicant }: { applicant: ShortlistedApplicant }) {
           {applicant.education && (
             <Block title="Education" body={applicant.education} />
           )}
-          {applicant.cover_letter && (
-            <Block title="Cover letter" body={applicant.cover_letter} />
-          )}
         </div>
       )}
 
@@ -155,20 +118,12 @@ function ApplicantCard({ applicant }: { applicant: ShortlistedApplicant }) {
           {expanded ? "Show less" : "View full qualifications"}
         </button>
 
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:bg-page"
-          >
-            Request intro
-          </button>
-          <button
-            type="button"
-            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600"
-          >
-            Move to interview
-          </button>
-        </div>
+        <button
+          type="button"
+          className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:bg-page"
+        >
+          Request intro
+        </button>
       </div>
 
       <p className="mt-3 text-[11px] leading-relaxed text-ink-400">
@@ -255,8 +210,7 @@ export default function ShortlistedApplicantsPage() {
 
   if (authLoading) return <LoadingSpinner label="Loading…" />;
   if (!user) return <Navigate to="/login" replace />;
-  if (!isCompany)
-    return <Navigate to="/dashboard" replace />;
+  if (!isCompany) return <Navigate to="/dashboard" replace />;
 
   const isEmpty = !loading && !error && (applicants?.length ?? 0) === 0;
 
@@ -320,7 +274,9 @@ export default function ShortlistedApplicantsPage() {
         </button>
 
         <span className="text-xs text-ink-500 sm:ml-auto">
-          {loading ? "Loading…" : `${filtered.length} of ${applicants?.length ?? 0}`}
+          {loading
+            ? "Loading…"
+            : `${filtered.length} of ${applicants?.length ?? 0}`}
         </span>
       </div>
 
@@ -366,26 +322,23 @@ export default function ShortlistedApplicantsPage() {
         </div>
       )}
 
-      {!loading &&
-        !error &&
-        !isEmpty &&
-        filtered.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-line bg-surface/50 p-10 text-center">
-            <p className="text-sm text-ink-500">
-              No applicants match your filters.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                setExperienceFilter("all");
-              }}
-              className="mt-3 text-sm font-medium text-brand-600 hover:underline"
-            >
-              Clear filters
-            </button>
-          </div>
-        )}
+      {!loading && !error && !isEmpty && filtered.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-line bg-surface/50 p-10 text-center">
+          <p className="text-sm text-ink-500">
+            No applicants match your filters.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setExperienceFilter("all");
+            }}
+            className="mt-3 text-sm font-medium text-brand-600 hover:underline"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -415,7 +415,7 @@ const requestsCount = requests?.length ?? 0;
               hint="Across all jobs"
               accent="purple"
               icon={Icons.Users}
-              to="/applications"
+              to="/company/shortlisted-applicants"
             />
           </>
         ) : (
