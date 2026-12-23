@@ -526,7 +526,7 @@ export default function JobSeekerCreateProfilePage() {
                   </p>
                   <p className="mt-1 leading-relaxed text-amber-800/80">
                     Before your profile is submitted, you'll be asked
-                    whether companies on Vet-Habesha may view and download
+                    whether companies on VET ሐበሻ may view and download
                     your CV. You can withdraw this consent later at any
                     time.
                   </p>
@@ -651,7 +651,7 @@ export default function JobSeekerCreateProfilePage() {
         cancelLabel="Not now"
       >
         <p>
-          By creating your profile, you agree that companies on Vet-Habesha
+          By creating your profile, you agree that companies on VET ሐበሻ
           may view and download your CV and profile information for the
           purpose of evaluating you for job opportunities.
         </p>

@@ -17,7 +17,7 @@ export interface Category {
 }
 
 export const CONFIG = {
-  companyName: "Vet-Habesha",
+  companyName: "VET ሐበሻ",
   contactEmail: "talent@prevet.com",
   team: [] as TeamMember[],
 

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import logo from "../../assets/Vet-Habesha-logo.png";
+import logo from "../../assets/VET ሐበሻ-logo.png";
 
 interface HeaderLogoProps {
   to?: string;
@@ -11,11 +11,11 @@ export default function HeaderLogo({ to = "/" }: HeaderLogoProps) {
     <Link
       to={to}
       className="flex items-center gap-2.5"
-      aria-label="Vet-Habesha home"
+      aria-label="VET ሐበሻ home"
     >
       <img
         src={logo}
-        alt="Vet-Habesha"
+        alt="VET ሐበሻ"
         className="h-9 w-auto object-contain sm:h-10"
       />
       <span

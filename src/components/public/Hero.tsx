@@ -315,7 +315,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   className="mt-4 hidden max-w-[30ch] text-[12.5px] leading-relaxed sm:block sm:mt-5"
                   style={{ color: "rgba(246,243,236,0.72)" }}
                 >
-                  Ethiopia's bench — Vet-Habeshated across{" "}
+                  Ethiopia's bench — VET ሐበሻted across{" "}
                   <span style={{ color: "var(--public-gold)" }}>
                     {CONFIG.sectors.length} sectors
                   </span>

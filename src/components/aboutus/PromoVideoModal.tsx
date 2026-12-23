@@ -69,7 +69,7 @@ export default function PromoVideoModal({
         {/* Header */}
         <div className="px-6 pb-2 pt-5">
           <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f6d9ac]">
-            Vet-Habesha
+            VET ሐበሻ
           </p>
           <h2
             id="promo-video-title"

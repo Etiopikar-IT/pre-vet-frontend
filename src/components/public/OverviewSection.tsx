@@ -154,7 +154,7 @@ export default function OverviewSection() {
                       className="text-[11px] font-semibold leading-tight sm:text-[12.5px]"
                       style={{ color: "var(--public-paper)" }}
                     >
-                      Vet-Habeshated bench
+                      VET ሐበሻted bench
                     </p>
                     <p
                       className="mt-0.5 text-[9.5px] sm:text-[11px]"
@@ -193,7 +193,7 @@ export default function OverviewSection() {
                   className="h-1.5 w-1.5 rounded-full"
                   style={{ background: "var(--public-teal)" }}
                 />
-                Vet-Habeshated talent, ready before you hire
+                VET ሐበሻted talent, ready before you hire
               </p>
 
               <h2 className="mt-3 leading-[0.95]">

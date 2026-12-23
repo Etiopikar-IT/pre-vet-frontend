@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useApplyModal } from "../apply/ApplyModalContext";
 import { CONFIG } from "./config";
-import logo from "../../assets/Vet-Habesha-logo.png";
+import logo from "../../assets/VET ሐበሻ-logo.png";
 
 const SECTIONS = [
   { id: "overview", label: "Overview" },
