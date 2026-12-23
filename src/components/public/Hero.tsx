@@ -235,9 +235,9 @@ export default function Hero({ onProcessClick }: HeroProps) {
                 textShadow: "0 2px 30px rgba(0,0,0,0.35)",
               }}
             >
-              Where talent meets,,
+              We check you
               <br />
-              opportunities.
+              hire.
             </h1>
           </div>
 
