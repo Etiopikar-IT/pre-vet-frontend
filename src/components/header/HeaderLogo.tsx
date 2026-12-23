@@ -25,7 +25,7 @@ export default function HeaderLogo({ to = "/" }: HeaderLogoProps) {
           fontFamily: "'Fraunces', serif",
         }}
       >
-        VET-HABESHA
+        VET ሐበሻ
       </span>
     </Link>
   );
