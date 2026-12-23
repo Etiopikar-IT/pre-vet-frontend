@@ -126,7 +126,7 @@ export default function PublicHeader({ onMenuClick }: PublicHeaderProps) {
             <img
               src={logo}
               alt={CONFIG.companyName}
-              className="h-9 w-auto object-contain sm:h-10"
+              className="h-15 w-auto object-contain sm:h-10"
             />
             <span
               className="text-[12px] font-semibold uppercase tracking-[0.18em] sm:text-[13px]"
@@ -135,7 +135,7 @@ export default function PublicHeader({ onMenuClick }: PublicHeaderProps) {
                 fontFamily: "'Fraunces', serif",
               }}
             >
-              VET-HABESHA
+              VET ሐበሻ
             </span>
           </Link>
 
