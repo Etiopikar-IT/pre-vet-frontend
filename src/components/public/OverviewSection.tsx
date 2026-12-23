@@ -72,7 +72,8 @@ export default function OverviewSection() {
         <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-14">
           {/* LEFT: professional rounded image */}
           <Reveal>
-            <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[420px] md:mx-0">
+            {/* <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[420px] md:mx-0"> */}
+             <div className="relative mx-auto w-full max-w-[430px] sm:max-w-[440px] md:mx-0"> 
               {/* Main image card */}
               <div
                 className="
