@@ -322,7 +322,7 @@ export default function ApplyModal() {
     "w-full rounded-lg border-0 border-b border-[#d8e9ec]/25 bg-white/[0.03] px-4 py-3 text-[15px] text-[#f4f8f9] outline-none transition placeholder:text-[#7e979c] focus:border-[#f6d9ac] focus:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50";
   const labelClass =
     "block font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[#8ba3a8]";
-  const errorClass = "min-h-[16px] text-xs text-[#ffb4a8]";
+  const errorClass = "min-h-[14px] text-[11px] text-[#ffb4a8]";
   const optionRow =
     "flex h-[56px] cursor-pointer items-center gap-4 rounded-xl px-4 transition-colors duration-150";
   const optionIdle = "text-[#b9ccd0] hover:bg-white/[0.05]";
@@ -361,8 +361,8 @@ export default function ApplyModal() {
         aria-hidden="true"
       />
 
-      {/* Split card — slightly taller, scroll inside step body if needed */}
-      <div className="relative z-10 grid h-[min(680px,92vh)] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)] md:grid-cols-[1.05fr_1fr]">
+      {/* Split card — taller, step body scrolls if needed */}
+      <div className="relative z-10 grid h-[min(760px,94vh)] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)] md:grid-cols-[1.05fr_1fr]">
         {/* Left media */}
         <div className="relative hidden overflow-hidden md:block">
           <img
@@ -382,7 +382,7 @@ export default function ApplyModal() {
         </div>
 
         {/* Right panel */}
-        <div className="relative flex flex-col justify-center rounded-r-2xl bg-[#12333c] px-7 py-7 text-[#e8eef0] md:px-11 md:py-10">
+        <div className="relative flex flex-col justify-center rounded-r-2xl bg-[#12333c] px-6 py-6 text-[#e8eef0] md:px-10 md:py-8">
           <button
             type="button"
             aria-label="Close"
@@ -394,7 +394,7 @@ export default function ApplyModal() {
 
           {/* Progress bar */}
           {!submitted && (
-            <div className="mb-6 flex items-center gap-2">
+            <div className="mb-5 flex items-center gap-2">
               {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
                 <span
                   key={i}
@@ -446,23 +446,23 @@ export default function ApplyModal() {
               noValidate
               className="flex min-h-0 flex-1 flex-col"
             >
-              <p className="mb-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
+              <p className="mb-1.5 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
                 Step {step + 1} of {TOTAL_STEPS}
               </p>
               <h2
                 id="apply-modal-title"
-                className="mb-2 max-w-[16ch] font-serif text-[clamp(26px,3vw,38px)] font-normal leading-[1.12] tracking-[-0.01em] text-[#eef3f4]"
+                className="mb-1.5 max-w-[16ch] font-serif text-[clamp(24px,2.8vw,34px)] font-normal leading-[1.12] tracking-[-0.01em] text-[#eef3f4]"
               >
                 {stepHeading}
               </h2>
-              <p className="mb-5 max-w-[42ch] text-[14px] leading-[1.45] text-[#cfdbde]">
+              <p className="mb-4 max-w-[42ch] text-[13.5px] leading-[1.45] text-[#cfdbde]">
                 {stepSub}
               </p>
 
-              {/* Step body — scrolls only when content overflows */}
-              <div className="apply-step-scroll flex min-h-0 flex-1 flex-col justify-center overflow-y-auto pr-1">
+              {/* Step body — scrollable fallback if content overflows */}
+              <div className="apply-step-scroll flex min-h-0 flex-1 flex-col justify-start overflow-y-auto pr-1">
                 {step === 0 && (
-                  <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-4">
                     <div>
                       <label htmlFor="m-fullName" className={labelClass}>
                         Full name
@@ -494,7 +494,7 @@ export default function ApplyModal() {
                 )}
 
                 {step === 1 && (
-                  <div className="flex flex-col gap-5">
+                  <div className="flex flex-col gap-4">
                     {noCategories && (
                       <div className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-300">
                         Categories aren't available yet. Please try again later
@@ -610,7 +610,7 @@ export default function ApplyModal() {
                 )}
 
                 {step === 2 && (
-                  <div className="flex flex-col gap-5">
+                  <div className="flex flex-col gap-4">
                     <div>
                       <label htmlFor="m-experience" className={labelClass}>
                         Experience level
@@ -688,7 +688,7 @@ export default function ApplyModal() {
                           (optional)
                         </span>
                       </span>
-                      <div className="mt-3 flex flex-col gap-2.5">
+                      <div className="mt-2 flex flex-col gap-2">
                         {CONFIG.workModes.map((mode) => {
                           const active = workMode === mode.value;
                           return (
@@ -726,7 +726,7 @@ export default function ApplyModal() {
                 )}
 
                 {step === 3 && (
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3">
                     <div>
                       <label className={labelClass}>
                         Profile photo{" "}
@@ -734,8 +734,8 @@ export default function ApplyModal() {
                           (optional)
                         </span>
                       </label>
-                      <div className="mt-3 flex items-center gap-4 rounded-xl bg-white/[0.03] p-3">
-                        <div className="flex h-[64px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">
+                      <div className="mt-2 flex items-center gap-3 rounded-xl bg-white/[0.03] p-2.5">
+                        <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">
                           {profilePhotoPreview ? (
                             <img
                               src={profilePhotoPreview}
@@ -743,7 +743,7 @@ export default function ApplyModal() {
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <span className="text-xl font-semibold text-[#8ba3a8]">
+                            <span className="text-lg font-semibold text-[#8ba3a8]">
                               {fullName.trim()
                                 ? fullName.trim().charAt(0).toUpperCase()
                                 : "?"}
@@ -753,7 +753,7 @@ export default function ApplyModal() {
                         <div className="flex flex-wrap items-center gap-2">
                           <label
                             htmlFor="m-profile-photo"
-                            className="cursor-pointer rounded-lg bg-[#f6d9ac] px-4 py-2 text-xs font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
+                            className="cursor-pointer rounded-lg bg-[#f6d9ac] px-3.5 py-1.5 text-xs font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
                           >
                             {profilePhoto ? "Change photo" : "Upload photo"}
                           </label>
@@ -761,7 +761,7 @@ export default function ApplyModal() {
                             <button
                               type="button"
                               onClick={removeProfilePhoto}
-                              className="rounded-lg border border-[#d8e9ec]/30 px-4 py-2 text-xs font-medium text-[#cfdbde] transition hover:bg-white/5"
+                              className="rounded-lg border border-[#d8e9ec]/30 px-3.5 py-1.5 text-xs font-medium text-[#cfdbde] transition hover:bg-white/5"
                             >
                               Remove
                             </button>
@@ -775,7 +775,7 @@ export default function ApplyModal() {
                           />
                         </div>
                       </div>
-                      <div className={`${errorClass} mt-2`}>
+                      <div className={`${errorClass} mt-1`}>
                         {errors.profilePhoto ?? ""}
                       </div>
                     </div>
@@ -787,10 +787,10 @@ export default function ApplyModal() {
                           (optional — PDF, DOC, DOCX, max 5 MB)
                         </span>
                       </label>
-                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-white/[0.03] p-3">
+                      <div className="mt-2 flex flex-wrap items-center gap-2.5 rounded-xl bg-white/[0.03] p-2.5">
                         <label
                           htmlFor="m-cv"
-                          className="cursor-pointer rounded-lg bg-[#f6d9ac] px-4 py-2 text-xs font-medium text-[#1b2a2f] hover:bg-[#f2cf97]"
+                          className="cursor-pointer rounded-lg bg-[#f6d9ac] px-3.5 py-1.5 text-xs font-medium text-[#1b2a2f] hover:bg-[#f2cf97]"
                         >
                           Choose file
                         </label>
@@ -801,7 +801,7 @@ export default function ApplyModal() {
                           onChange={handleCvChange}
                           className="sr-only"
                         />
-                        <span className="truncate text-sm text-[#cfdbde]">
+                        <span className="truncate text-[13px] text-[#cfdbde]">
                           {cvFile
                             ? `${cvFile.name} (${(cvFile.size / 1024).toFixed(0)} KB)`
                             : "No file selected"}
@@ -816,7 +816,7 @@ export default function ApplyModal() {
                           </button>
                         )}
                       </div>
-                      <div className={`${errorClass} mt-2`}>
+                      <div className={`${errorClass} mt-1`}>
                         {errors.cv ?? ""}
                       </div>
                     </div>
@@ -836,7 +836,7 @@ export default function ApplyModal() {
                         onChange={(e) => setTelegram(e.target.value)}
                         placeholder="@username"
                         autoComplete="off"
-                        className={`mt-2 ${fieldBase}`}
+                        className={`mt-1.5 ${fieldBase} py-2.5`}
                       />
                     </div>
 
@@ -852,14 +852,14 @@ export default function ApplyModal() {
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Current role, notice period, what you're looking for next..."
-                        className={`mt-2 min-h-[60px] resize-none ${fieldBase}`}
+                        className={`mt-1.5 min-h-[52px] resize-none ${fieldBase} py-2.5`}
                       />
                     </div>
                   </div>
                 )}
 
                 {step === 4 && (
-                  <div className="flex flex-col gap-5">
+                  <div className="flex flex-col gap-4">
                     <div>
                       <label htmlFor="m-link" className={labelClass}>
                         LinkedIn or portfolio link{" "}
@@ -895,13 +895,13 @@ export default function ApplyModal() {
               </div>
 
               {/* Footer nav */}
-              <div className="mt-6 flex items-center gap-3">
+              <div className="mt-4 flex items-center gap-3">
                 {step > 0 && (
                   <button
                     type="button"
                     onClick={handleBack}
                     disabled={submitting}
-                    className="h-12 rounded-xl border border-[#d8e9ec]/30 px-5 text-sm font-medium text-[#cfdbde] transition hover:bg-white/5 disabled:opacity-60"
+                    className="h-11 rounded-xl border border-[#d8e9ec]/30 px-5 text-sm font-medium text-[#cfdbde] transition hover:bg-white/5 disabled:opacity-60"
                   >
                     Back
                   </button>
@@ -911,7 +911,7 @@ export default function ApplyModal() {
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="h-12 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
+                    className="h-11 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
                   >
                     Continue
                   </button>
@@ -919,7 +919,7 @@ export default function ApplyModal() {
                   <button
                     type="submit"
                     disabled={submitting || noCategories}
-                    className="h-12 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97] disabled:opacity-60"
+                    className="h-11 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97] disabled:opacity-60"
                     title={
                       noCategories ? "Categories are not set up yet" : undefined
                     }
