@@ -591,7 +591,7 @@ export default function PublicHeader({ onMenuClick }: PublicHeaderProps) {
                 className="rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-ink-100"
                 style={{ color: "rgba(24,26,22,0.85)" }}
               >
-                Log in
+                {/* Log in */}
               </Link>
             )}
 
