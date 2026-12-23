@@ -76,7 +76,7 @@ function HamburgerButton({ onClick }: { onClick: () => void }) {
    Animated section link — gradient underline + trailing pip
    --------------------------------------------------------------- */
 function SectionLink({
-  id,
+
   label,
   active,
   onClick,

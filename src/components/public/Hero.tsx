@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-import { CONFIG } from "./config";
 import Reveal from "./Reveal";
 import { useApplyModal } from "../apply/ApplyModalContext";
 import { useData } from "../../hooks/useData";

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import Reveal from "./Reveal";
-import SectionHead from "./SectionHead";
+
 
 export default function OverviewSection() {
   const [copied, setCopied] = useState(false);
