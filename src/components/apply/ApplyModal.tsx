@@ -317,7 +317,7 @@ export default function ApplyModal() {
     setStep(0);
   };
 
-  /* ---------- STYLE-ONLY TOKENS (rounded + borderless bottom-line fields) ---------- */
+  /* ---------- STYLE-ONLY TOKENS ---------- */
   const fieldBase =
     "w-full rounded-lg border-0 border-b border-[#d8e9ec]/25 bg-white/[0.03] px-4 py-3 text-[15px] text-[#f4f8f9] outline-none transition placeholder:text-[#7e979c] focus:border-[#f6d9ac] focus:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50";
   const labelClass =
@@ -326,7 +326,8 @@ export default function ApplyModal() {
   const optionRow =
     "flex h-[56px] cursor-pointer items-center gap-4 rounded-xl px-4 transition-colors duration-150";
   const optionIdle = "text-[#b9ccd0] hover:bg-white/[0.05]";
-  const optionActive = "bg-[#f6d9ac] text-[#1b2a2f] shadow-[0_6px_20px_rgba(246,217,172,0.18)]";
+  const optionActive =
+    "bg-[#f6d9ac] text-[#1b2a2f] shadow-[0_6px_20px_rgba(246,217,172,0.18)]";
 
   const noCategories = !taxonomyLoading && categories.length === 0;
 
@@ -353,15 +354,15 @@ export default function ApplyModal() {
       aria-modal="true"
       aria-labelledby="apply-modal-title"
     >
-      {/* Blurred backdrop — website visible behind, click to close */}
+      {/* Blurred backdrop */}
       <div
         className="absolute inset-0 bg-[#0a1a1f]/30 backdrop-blur-sm"
         onClick={close}
         aria-hidden="true"
       />
 
-      {/* Split card — fixed height, rounded, no scroll */}
-      <div className="relative z-10 grid h-[min(620px,88vh)] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)] md:grid-cols-[1.05fr_1fr]">
+      {/* Split card — slightly taller, scroll inside step body if needed */}
+      <div className="relative z-10 grid h-[min(680px,92vh)] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)] md:grid-cols-[1.05fr_1fr]">
         {/* Left media */}
         <div className="relative hidden overflow-hidden md:block">
           <img
@@ -381,7 +382,7 @@ export default function ApplyModal() {
         </div>
 
         {/* Right panel */}
-        <div className="relative flex flex-col justify-center rounded-r-2xl bg-[#12333c] px-7 py-10 text-[#e8eef0] md:px-11 md:py-12">
+        <div className="relative flex flex-col justify-center rounded-r-2xl bg-[#12333c] px-7 py-7 text-[#e8eef0] md:px-11 md:py-10">
           <button
             type="button"
             aria-label="Close"
@@ -393,7 +394,7 @@ export default function ApplyModal() {
 
           {/* Progress bar */}
           {!submitted && (
-            <div className="mb-7 flex items-center gap-2">
+            <div className="mb-6 flex items-center gap-2">
               {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
                 <span
                   key={i}
@@ -454,12 +455,12 @@ export default function ApplyModal() {
               >
                 {stepHeading}
               </h2>
-              <p className="mb-7 max-w-[42ch] text-[15px] leading-[1.45] text-[#cfdbde]">
+              <p className="mb-5 max-w-[42ch] text-[14px] leading-[1.45] text-[#cfdbde]">
                 {stepSub}
               </p>
 
-              {/* Step body — one screen at a time, no scroll */}
-              <div className="flex flex-1 flex-col justify-center">
+              {/* Step body — scrolls only when content overflows */}
+              <div className="apply-step-scroll flex min-h-0 flex-1 flex-col justify-center overflow-y-auto pr-1">
                 {step === 0 && (
                   <div className="flex flex-col gap-6">
                     <div>
@@ -725,7 +726,7 @@ export default function ApplyModal() {
                 )}
 
                 {step === 3 && (
-                  <div className="flex flex-col gap-5">
+                  <div className="flex flex-col gap-4">
                     <div>
                       <label className={labelClass}>
                         Profile photo{" "}
@@ -851,7 +852,7 @@ export default function ApplyModal() {
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Current role, notice period, what you're looking for next..."
-                        className={`mt-2 min-h-[72px] resize-none ${fieldBase}`}
+                        className={`mt-2 min-h-[60px] resize-none ${fieldBase}`}
                       />
                     </div>
                   </div>
@@ -894,7 +895,7 @@ export default function ApplyModal() {
               </div>
 
               {/* Footer nav */}
-              <div className="mt-8 flex items-center gap-3">
+              <div className="mt-6 flex items-center gap-3">
                 {step > 0 && (
                   <button
                     type="button"
@@ -946,6 +947,15 @@ export default function ApplyModal() {
           onCancel={handleCropCancel}
         />
       )}
+
+      <style>{`
+        .apply-step-scroll::-webkit-scrollbar { width: 6px; }
+        .apply-step-scroll::-webkit-scrollbar-thumb {
+          background: rgba(246,217,172,0.35);
+          border-radius: 999px;
+        }
+        .apply-step-scroll { scrollbar-width: thin; scrollbar-color: rgba(246,217,172,0.35) transparent; }
+      `}</style>
     </div>
   );
 }
