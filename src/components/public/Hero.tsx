@@ -26,9 +26,6 @@ const BACKDROPS = [
   "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1600&q=80&auto=format&fit=crop",
 ];
 
-const FALLBACK_LOGO =
-  "https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=600&q=80&auto=format&fit=crop";
-
 function useCountUp(target: number | null, duration = 1500) {
   const [value, setValue] = useState(0);
   const raf = useRef<number | null>(null);
@@ -65,43 +62,42 @@ export default function Hero({ onProcessClick }: HeroProps) {
   const { data: profile } = useData<VetHabeshaProfile>(
     endpoints.aboutus.vetHabeshaProfile,
   );
-  const { data: partners } = useData<Partner[]>(endpoints.aboutus.partners);
+  const {
+    data: partners,
+    loading: partnersLoading,
+  } = useData<Partner[]>(endpoints.aboutus.partners);
 
   const companies = useCountUp(statsLoading ? null : stats?.companies ?? null);
   const candidates = useCountUp(
     statsLoading ? null : stats?.candidates ?? null,
   );
 
+  /* ----- Build slides ONLY from API partners (no static fallback) ----- */
   const partnerList = partners ?? [];
-  const slides =
-    partnerList.length > 0
-      ? partnerList.map((p, i) => ({
-          title: p.name,
-          tagline: p.tagline,
-          logo: p.logo_url || FALLBACK_LOGO,
-          backdrop:
-            profile?.promo_video_poster_url ||
-            BACKDROPS[i % BACKDROPS.length],
-          website: p.website,
-        }))
-      : [
-          {
-            title: "Vet-Habesha Partners",
-            tagline: "Trusted across Ethiopia",
-            logo: FALLBACK_LOGO,
-            backdrop:
-              profile?.promo_video_poster_url || BACKDROPS[0],
-            website: "",
-          },
-        ];
+  const slides = partnerList.map((p, i) => ({
+    title: p.name,
+    tagline: p.tagline,
+    logo: p.logo_url || null,
+    backdrop:
+      profile?.promo_video_poster_url || BACKDROPS[i % BACKDROPS.length],
+    website: p.website,
+  }));
 
+  const hasSlides = slides.length > 0;
   const [activeThumb, setActiveThumb] = useState(0);
   const [promoOpen, setPromoOpen] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
-  const safeIndex = activeThumb % slides.length;
-  const slide = slides[safeIndex];
+  const safeIndex = hasSlides ? activeThumb % slides.length : 0;
+  const slide = hasSlides ? slides[safeIndex] : null;
+
+  /* Reset loaded flag whenever the active slide changes */
+  useEffect(() => {
+    setImgLoaded(false);
+  }, [safeIndex]);
 
   useEffect(() => {
+    if (!hasSlides) return;
     if (
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -112,7 +108,10 @@ export default function Hero({ onProcessClick }: HeroProps) {
       setActiveThumb((i) => (i + 1) % slides.length);
     }, 4500);
     return () => clearInterval(id);
-  }, [slides.length]);
+  }, [hasSlides, slides.length]);
+
+  /* ----- Loading state for hero when partners not ready ----- */
+  const heroLoading = partnersLoading || !hasSlides;
 
   return (
     <>
@@ -127,15 +126,17 @@ export default function Hero({ onProcessClick }: HeroProps) {
             boxShadow: "0 40px 90px -40px rgba(12,30,40,0.55)",
           }}
         >
-          {/* Backdrop */}
-          <img
-            key={`bg-${safeIndex}`}
-            src={slide.backdrop}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full object-cover"
-            style={{ animation: "bgFade 700ms ease-out both" }}
-          />
+          {/* Backdrop — only render when slide exists */}
+          {slide?.backdrop && (
+            <img
+              key={`bg-${safeIndex}`}
+              src={slide.backdrop}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover"
+              style={{ animation: "bgFade 700ms ease-out both" }}
+            />
+          )}
 
           {/* Video motion layer */}
           <video
@@ -214,20 +215,25 @@ export default function Hero({ onProcessClick }: HeroProps) {
                 className="flex items-center gap-2 rounded-full px-2 py-1 backdrop-blur-md"
                 style={{ background: "rgba(10,12,10,0.4)" }}
               >
-                <span
-                  className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-white"
-                >
-                  <img
-                    src={slide.logo}
-                    alt=""
-                    className="h-full w-full object-contain p-0.5"
-                  />
+                <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-white">
+                  {slide?.logo ? (
+                    <img
+                      src={slide.logo}
+                      alt=""
+                      className="h-full w-full object-contain p-0.5"
+                    />
+                  ) : (
+                    <span
+                      className="h-full w-full animate-pulse rounded-full"
+                      style={{ background: "rgba(24,26,22,0.15)" }}
+                    />
+                  )}
                 </span>
                 <span
                   className="hidden pr-2 text-[12px] font-medium sm:inline"
                   style={{ color: "rgba(246,243,236,0.9)" }}
                 >
-                  {slide.title}
+                  {slide?.title ?? "Loading…"}
                 </span>
               </div>
             </div>
@@ -259,12 +265,19 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   className="group relative flex w-full items-center gap-3 rounded-xl p-2.5 text-left shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-0.5"
                   style={{ background: "var(--public-paper)" }}
                 >
-                  <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md sm:h-16 sm:w-24 bg-white">
-                    <img
-                      src={profile?.promo_video_poster_url || slide.logo}
-                      alt=""
-                      className="h-full w-full object-contain p-1"
-                    />
+                  <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-white sm:h-16 sm:w-24">
+                    {profile?.promo_video_poster_url ? (
+                      <img
+                        src={profile.promo_video_poster_url}
+                        alt=""
+                        className="h-full w-full object-contain p-1"
+                      />
+                    ) : (
+                      <span
+                        className="block h-full w-full animate-pulse"
+                        style={{ background: "rgba(24,26,22,0.08)" }}
+                      />
+                    )}
                     <span className="absolute inset-0 flex items-center justify-center">
                       <span
                         className="flex h-7 w-7 items-center justify-center rounded-full shadow-lg"
@@ -342,137 +355,167 @@ export default function Hero({ onProcessClick }: HeroProps) {
               </div>
             </Reveal>
 
-            {/* RIGHT — partner logo card (replaces people photo) */}
-            {/* RIGHT — transparent partner logo only */}
-<Reveal>
-  <div className="relative flex justify-center md:justify-end">
-    <a
-      href={slide.website || undefined}
-      target={slide.website ? "_blank" : undefined}
-      rel={slide.website ? "noopener noreferrer" : undefined}
-      className="flex items-center justify-center"
-      aria-label={slide.title}
-    >
-      <img
-        key={`logo-${safeIndex}`}
-        src={slide.logo}
-        alt={slide.title}
-        className="h-[160px] w-auto max-w-[260px] object-contain drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)] sm:h-[220px] sm:max-w-[320px] md:h-[260px] md:max-w-[340px]"
-        style={{ animation: "bgFade 700ms ease-out both" }}
-      />
-    </a>
-  </div>
-</Reveal>
+            {/* RIGHT — transparent partner logo only (loading-aware) */}
+            <Reveal>
+              <div className="relative flex justify-center md:justify-end">
+                {heroLoading ? (
+                  <div
+                    className="h-[160px] w-[220px] animate-pulse rounded-2xl sm:h-[220px] sm:w-[280px] md:h-[260px] md:w-[320px]"
+                    style={{ background: "rgba(246,243,236,0.08)" }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <a
+                    href={slide?.website || undefined}
+                    target={slide?.website ? "_blank" : undefined}
+                    rel={slide?.website ? "noopener noreferrer" : undefined}
+                    className="flex items-center justify-center"
+                    aria-label={slide?.title}
+                  >
+                    {!imgLoaded && (
+                      <span
+                        className="absolute h-[160px] w-[220px] animate-pulse rounded-2xl sm:h-[220px] sm:w-[280px] md:h-[260px] md:w-[320px]"
+                        style={{ background: "rgba(246,243,236,0.08)" }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {slide?.logo && (
+                      <img
+                        key={`logo-${safeIndex}`}
+                        src={slide.logo}
+                        alt={slide.title}
+                        onLoad={() => setImgLoaded(true)}
+                        className={`h-[160px] w-auto max-w-[260px] object-contain drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition-opacity duration-500 sm:h-[220px] sm:max-w-[320px] md:h-[260px] md:max-w-[340px] ${
+                          imgLoaded ? "opacity-100" : "opacity-0"
+                        }`}
+                        style={{ animation: "bgFade 700ms ease-out both" }}
+                      />
+                    )}
+                  </a>
+                )}
+              </div>
+            </Reveal>
           </div>
 
-          {/* BOTTOM CAROUSEL */}
-          <div className="relative z-10 flex flex-wrap items-center gap-2.5 px-4 pb-5 sm:gap-3 sm:px-10 sm:pb-9">
-            <div
-              className="flex w-full items-center gap-3 rounded-full px-3 py-2 pr-4 backdrop-blur-md sm:w-auto sm:gap-4 sm:pl-4 sm:pr-5"
-              style={{ background: "rgba(10,12,10,0.5)" }}
-            >
-              <span className="relative h-11 w-16 shrink-0 overflow-hidden rounded-full bg-white sm:h-14 sm:w-20">
-                <img
-                  key={safeIndex}
-                  src={slide.logo}
-                  alt=""
-                  className="h-full w-full object-contain p-1"
-                  style={{ animation: "thumbIn 500ms ease-out both" }}
-                />
-              </span>
+          {/* BOTTOM CAROUSEL — only render when slides exist */}
+          {hasSlides && (
+            <div className="relative z-10 flex flex-wrap items-center gap-2.5 px-4 pb-5 sm:gap-3 sm:px-10 sm:pb-9">
+              <div
+                className="flex w-full items-center gap-3 rounded-full px-3 py-2 pr-4 backdrop-blur-md sm:w-auto sm:gap-4 sm:pl-4 sm:pr-5"
+                style={{ background: "rgba(10,12,10,0.5)" }}
+              >
+                <span className="relative h-11 w-16 shrink-0 overflow-hidden rounded-full bg-white sm:h-14 sm:w-20">
+                  {slide?.logo && (
+                    <img
+                      key={safeIndex}
+                      src={slide.logo}
+                      alt=""
+                      className="h-full w-full object-contain p-1"
+                      style={{ animation: "thumbIn 500ms ease-out both" }}
+                    />
+                  )}
+                </span>
 
-              <div className="min-w-0 flex-1">
-                <p
-                  className="text-[10.5px] font-medium uppercase tracking-[0.16em]"
-                  style={{ color: "rgba(246,243,236,0.6)" }}
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="text-[10.5px] font-medium uppercase tracking-[0.16em]"
+                    style={{ color: "rgba(246,243,236,0.6)" }}
+                  >
+                    Next partner
+                  </p>
+                  <p
+                    className="mt-0.5 truncate text-[13px] font-semibold"
+                    style={{ color: "var(--public-paper)" }}
+                  >
+                    {slide?.title}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveThumb((i) => (i + 1) % slides.length)
+                  }
+                  aria-label="Next"
+                  className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 hover:bg-white/20"
+                  style={{
+                    background: "rgba(246,243,236,0.12)",
+                    color: "var(--public-paper)",
+                  }}
                 >
-                  Next partner
-                </p>
-                <p
-                  className="mt-0.5 truncate text-[13px] font-semibold"
-                  style={{ color: "var(--public-paper)" }}
-                >
-                  {slide.title}
-                </p>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="mx-auto flex items-center gap-2 sm:mx-0">
+                {slides.map((s, i) => (
+                  <button
+                    key={`${s.title}-${i}`}
+                    type="button"
+                    onClick={() => setActiveThumb(i)}
+                    aria-label={`Show ${s.title}`}
+                    className={`
+                      relative h-11 w-11 overflow-hidden rounded-full border-2 bg-white
+                      transition-all duration-300 sm:h-14 sm:w-14
+                      ${i === safeIndex ? "scale-105 opacity-100" : "opacity-60 hover:opacity-90"}
+                    `}
+                    style={{
+                      borderColor:
+                        i === safeIndex
+                          ? "var(--public-gold)"
+                          : "rgba(246,243,236,0.35)",
+                    }}
+                  >
+                    {s.logo ? (
+                      <img
+                        src={s.logo}
+                        alt=""
+                        className="h-full w-full object-contain p-1"
+                      />
+                    ) : (
+                      <span
+                        className="block h-full w-full animate-pulse"
+                        style={{ background: "rgba(24,26,22,0.08)" }}
+                      />
+                    )}
+                  </button>
+                ))}
               </div>
 
               <button
                 type="button"
-                onClick={() =>
-                  setActiveThumb((i) => (i + 1) % slides.length)
-                }
-                aria-label="Next"
-                className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 hover:bg-white/20"
-                style={{
-                  background: "rgba(246,243,236,0.12)",
-                  color: "var(--public-paper)",
-                }}
+                onClick={onProcessClick}
+                className="ml-auto hidden items-center gap-1.5 text-[12px] font-medium transition-colors duration-200 hover:text-[var(--public-gold)] sm:inline-flex"
+                style={{ color: "rgba(246,243,236,0.7)" }}
               >
+                Browse all
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-4 w-4"
+                  className="h-3.5 w-3.5"
                 >
-                  <polyline points="9 18 15 12 9 6" />
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
                 </svg>
               </button>
             </div>
-
-            <div className="mx-auto flex items-center gap-2 sm:mx-0">
-              {slides.map((s, i) => (
-                <button
-                  key={`${s.title}-${i}`}
-                  type="button"
-                  onClick={() => setActiveThumb(i)}
-                  aria-label={`Show ${s.title}`}
-                  className={`
-                    relative h-11 w-11 overflow-hidden rounded-full border-2 bg-white
-                    transition-all duration-300 sm:h-14 sm:w-14
-                    ${i === safeIndex ? "scale-105 opacity-100" : "opacity-60 hover:opacity-90"}
-                  `}
-                  style={{
-                    borderColor:
-                      i === safeIndex
-                        ? "var(--public-gold)"
-                        : "rgba(246,243,236,0.35)",
-                  }}
-                >
-                  <img
-                    src={s.logo}
-                    alt=""
-                    className="h-full w-full object-contain p-1"
-                  />
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={onProcessClick}
-              className="ml-auto hidden items-center gap-1.5 text-[12px] font-medium transition-colors duration-200 hover:text-[var(--public-gold)] sm:inline-flex"
-              style={{ color: "rgba(246,243,236,0.7)" }}
-            >
-              Browse all
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-3.5 w-3.5"
-              >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+          )}
         </div>
 
         <style>{`
