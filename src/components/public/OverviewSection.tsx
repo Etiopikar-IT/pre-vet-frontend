@@ -323,7 +323,7 @@ export default function OverviewSection() {
                     className="text-[13.5px] font-medium sm:text-[14px]"
                     style={{ color: "rgba(24,26,22,0.85)" }}
                   >
-                    Our &amp; Prevet ሐበሻ team
+                    Prevet ሐበሻ team
                   </p>
                   <p
                     className="mt-0.5 max-w-[26ch] text-[11.5px] leading-snug sm:text-[12px]"
