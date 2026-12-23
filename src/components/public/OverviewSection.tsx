@@ -204,18 +204,18 @@ export default function OverviewSection() {
                     color: "rgba(24,26,22,0.72)",
                   }}
                 >
-                  We,
+                  We check.
                 </span>
                 <span
                   className="mt-1 block text-[clamp(28px,6vw,76px)] font-extrabold uppercase tracking-tight"
                   style={{ color: "rgba(24,26,22,0.9)" }}
                 >
-                  check you,
+                  you
                   <span
                     className="relative ml-1 inline-block"
                     style={{ color: "var(--public-teal)" }}
                   >
-                    hire
+                    hire.
                     <span
                       aria-hidden="true"
                       className="absolute inset-x-0 bottom-1 -z-10 h-2 rounded-sm"
