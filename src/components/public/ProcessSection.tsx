@@ -158,8 +158,7 @@ export default function ProcessSection() {
    ============================================================ */
 function StepCard({
   step,
-  index,
-  isLast,
+  index
 }: {
   step: (typeof STEPS)[number];
   index: number;
