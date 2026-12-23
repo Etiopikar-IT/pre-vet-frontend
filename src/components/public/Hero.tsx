@@ -7,6 +7,7 @@ import { useData } from "../../hooks/useData";
 import { endpoints } from "../../api/endpoints";
 import type { PublicStats, VetHabeshaProfile, Partner } from "../../types";
 import PromoVideoModal from "../aboutus/PromoVideoModal";
+import mainBg from "../../assets/main_bg.jpg";
 
 interface HeroProps {
   onProcessClick: () => void;
@@ -15,16 +16,7 @@ interface HeroProps {
 const HERO_VIDEO =
   "https://cdn.coverr.co/videos/coverr-a-team-working-together-in-an-office-1584/1080p.mp4";
 
-const HERO_POSTER =
-  "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=85&auto=format&fit=crop";
-
-const BACKDROPS = [
-  "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1600&q=80&auto=format&fit=crop",
-];
+const HERO_POSTER = mainBg;
 
 function useCountUp(target: number | null, duration = 1500) {
   const [value, setValue] = useState(0);
@@ -74,12 +66,11 @@ export default function Hero({ onProcessClick }: HeroProps) {
 
   /* ----- Build slides ONLY from API partners (no static fallback) ----- */
   const partnerList = partners ?? [];
-  const slides = partnerList.map((p, i) => ({
+  const slides = partnerList.map((p) => ({
     title: p.name,
     tagline: p.tagline,
     logo: p.logo_url || null,
-    backdrop:
-      profile?.promo_video_poster_url || BACKDROPS[i % BACKDROPS.length],
+    backdrop: mainBg,
     website: p.website,
   }));
 
@@ -126,21 +117,17 @@ export default function Hero({ onProcessClick }: HeroProps) {
             boxShadow: "0 40px 90px -40px rgba(12,30,40,0.55)",
           }}
         >
-          {/* Backdrop — only render when slide exists */}
-          {slide?.backdrop && (
-            <img
-              key={`bg-${safeIndex}`}
-              src={slide.backdrop}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{ animation: "bgFade 700ms ease-out both" }}
-            />
-          )}
+          {/* Backdrop — main_bg.jpg from assets */}
+          <img
+            src={mainBg}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
 
           {/* Video motion layer */}
           <video
-            className="absolute inset-0 h-full w-full object-cover opacity-40"
+            className="absolute inset-0 h-full w-full object-cover opacity-30"
             autoPlay
             loop
             muted
