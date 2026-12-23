@@ -881,7 +881,7 @@ export default function ApplySection() {
                     style={{ color: "rgba(246,243,236,0.65)" }}
                   >
                     Questions about vetting, timelines, or whether your
-                    profile is a fit? Reach out — the People & Culture team
+                    profile is a fit? Reach out — the Our team
                     reads every message.
                   </p>
 
