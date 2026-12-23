@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import Reveal from "./Reveal";
 import { useApplyModal } from "../apply/ApplyModalContext";
+import  phonephoto from "../../../src/assets/phone_photo_enhanced2.png"
 
 export default function OverviewSection() {
   const { open: openApply } = useApplyModal();
@@ -84,7 +85,7 @@ export default function OverviewSection() {
                 style={{ background: "rgba(24,26,22,0.08)" }}
               >
                 <img
-                  src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=900&q=85&auto=format&fit=crop"
+                  src={phonephoto}
                   alt="Ethiopian professionals collaborating"
                   className="h-full w-full object-cover"
                   loading="lazy"
