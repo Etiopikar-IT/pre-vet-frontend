@@ -428,7 +428,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                 alt="Habesha professionals collaborating"
                 className="h-[440px] w-full object-cover"
                 loading="eager"
-                fetchpriority="high"
+                // fetchpriority="high"
               />
 
               {/* Strong gradient overlay so LIVE pill + stats pop */}
