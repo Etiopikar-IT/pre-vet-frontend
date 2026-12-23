@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-import Reveal from "./Reveal";
 import { useTaxonomy } from "../../hooks/useTaxonomy";
 
 export default function SectorsSection() {

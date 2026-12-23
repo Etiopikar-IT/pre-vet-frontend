@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
-
 import { useData } from "../../hooks/useData";
 import { endpoints } from "../../api/endpoints";
 import Reveal from "./Reveal";
-import SectionHead from "./SectionHead";
+
 
 interface TeamMember {
   id: string;
