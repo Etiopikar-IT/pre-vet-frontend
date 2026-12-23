@@ -34,6 +34,7 @@ export default function ApplyModal() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [link, setLink] = useState("");
+  const [telegram, setTelegram] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
 
@@ -117,6 +118,7 @@ export default function ApplyModal() {
     setFullName("");
     setEmail("");
     setLink("");
+    setTelegram("");
     setCvFile(null);
     setMessage("");
     setProfilePhoto(null);
@@ -277,6 +279,7 @@ export default function ApplyModal() {
     formData.append("experience_level", experienceLevel);
     formData.append("location", location);
     if (workMode) formData.append("work_mode", workMode);
+    if (telegram) formData.append("telegram", telegram.trim());
     if (link) formData.append("link", link.trim());
     if (message) formData.append("message", message.trim());
     if (profilePhoto) formData.append("profile_photo", profilePhoto);
@@ -298,6 +301,7 @@ export default function ApplyModal() {
     setFullName("");
     setEmail("");
     setLink("");
+    setTelegram("");
     setCvFile(null);
     setMessage("");
     setProfilePhoto(null);
@@ -814,6 +818,25 @@ export default function ApplyModal() {
                       <div className={`${errorClass} mt-2`}>
                         {errors.cv ?? ""}
                       </div>
+                    </div>
+
+                    {/* Telegram */}
+                    <div>
+                      <label htmlFor="m-telegram" className={labelClass}>
+                        Telegram{" "}
+                        <span className="normal-case tracking-normal text-[#7e979c]">
+                          (optional)
+                        </span>
+                      </label>
+                      <input
+                        id="m-telegram"
+                        type="text"
+                        value={telegram}
+                        onChange={(e) => setTelegram(e.target.value)}
+                        placeholder="@username"
+                        autoComplete="off"
+                        className={`mt-2 ${fieldBase}`}
+                      />
                     </div>
 
                     <div>

@@ -33,6 +33,7 @@ export default function ApplySection() {
   const [sector, setSector] = useState("");
   const [role, setRole] = useState("");
   const [link, setLink] = useState("");
+  const [telegram, setTelegram] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
 
@@ -206,6 +207,7 @@ export default function ApplySection() {
     formData.append("email", email.trim());
     formData.append("sector", sector);
     formData.append("role", role);
+    if (telegram) formData.append("telegram", telegram.trim());
     if (link) formData.append("link", link.trim());
     if (message) formData.append("message", message.trim());
     if (profilePhoto) formData.append("profile_photo", profilePhoto);
@@ -499,6 +501,16 @@ export default function ApplySection() {
                         error={errors.link}
                         autoComplete="url"
                         placeholder="https://"
+                        optional
+                      />
+
+                      {/* Telegram */}
+                      <PillField
+                        label="Telegram"
+                        id="telegram"
+                        value={telegram}
+                        onChange={setTelegram}
+                        placeholder="@username"
                         optional
                       />
 
