@@ -49,7 +49,7 @@ export default function OverviewSection() {
         background: "#EBE9E4",
       }}
     >
-      {/* ==================== BACKGROUND LAYER ==================== */}
+      {/* Background layers */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -67,17 +67,17 @@ export default function OverviewSection() {
         }}
       />
 
-      {/* ==================== MAIN COMPOSITION ==================== */}
-      <div className="relative z-10 mx-auto max-w-[1280px] px-5 pb-12 pt-10 sm:px-10 sm:pb-20 sm:pt-14">
+      {/* Main composition */}
+      <div className="relative z-10 mx-auto max-w-[1280px] px-4 pb-10 pt-8 sm:px-10 sm:pb-20 sm:pt-14">
         <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-14">
-          {/* ============ LEFT: professional rounded image ============ */}
+          {/* LEFT: professional rounded image */}
           <Reveal>
-            <div className="relative mx-auto w-full max-w-[420px] md:mx-0">
+            <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[420px] md:mx-0">
               {/* Main image card */}
               <div
                 className="
-                  relative aspect-[4/5] w-full overflow-hidden
-                  rounded-[28px] sm:rounded-[36px]
+                  relative aspect-[5/4] max-h-[280px] w-full overflow-hidden
+                  rounded-[24px] sm:aspect-[4/5] sm:max-h-none sm:rounded-[36px]
                   shadow-[0_30px_60px_-30px_rgba(24,26,22,0.45)]
                 "
                 style={{ background: "rgba(24,26,22,0.08)" }}
@@ -89,20 +89,20 @@ export default function OverviewSection() {
                   loading="lazy"
                 />
 
-                {/* Soft bottom gradient for the floating chip */}
+                {/* Soft bottom gradient */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-40"
+                  className="absolute inset-x-0 bottom-0 h-28 sm:h-40"
                   style={{
                     background:
                       "linear-gradient(to top, rgba(12,24,20,0.72), transparent)",
                   }}
                 />
 
-                {/* Soft inner ring — no circle, just a rounded card edge */}
+                {/* Soft inner ring */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-[28px] sm:rounded-[36px]"
+                  className="pointer-events-none absolute inset-0 rounded-[24px] sm:rounded-[36px]"
                   style={{
                     boxShadow:
                       "inset 0 0 0 1px rgba(255,255,255,0.25), inset 0 0 60px rgba(24,26,22,0.14)",
@@ -112,15 +112,16 @@ export default function OverviewSection() {
                 {/* Gold accent bar */}
                 <span
                   aria-hidden="true"
-                  className="absolute left-5 top-5 h-10 w-1 rounded-full"
+                  className="absolute left-4 top-4 h-8 w-1 rounded-full sm:left-5 sm:top-5 sm:h-10"
                   style={{ background: "var(--public-gold)" }}
                 />
 
                 {/* Floating stat chip */}
                 <div
                   className="
-                    absolute bottom-5 left-5 right-5 flex items-center gap-3
-                    rounded-2xl px-4 py-3 backdrop-blur-md sm:bottom-6 sm:left-6 sm:right-auto
+                    absolute bottom-3 left-3 right-3 flex items-center gap-2.5
+                    rounded-2xl px-3 py-2 backdrop-blur-md
+                    sm:bottom-6 sm:left-6 sm:right-auto sm:gap-3 sm:px-4 sm:py-3
                   "
                   style={{
                     background: "rgba(12,24,20,0.55)",
@@ -128,7 +129,7 @@ export default function OverviewSection() {
                   }}
                 >
                   <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9"
                     style={{
                       background: "var(--public-gold)",
                       color: "var(--public-ink)",
@@ -142,20 +143,20 @@ export default function OverviewSection() {
                       strokeWidth="2.2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="h-4 w-4"
+                      className="h-3 w-3 sm:h-4 sm:w-4"
                     >
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
                   </span>
                   <div>
                     <p
-                      className="text-[12.5px] font-semibold leading-tight"
+                      className="text-[11px] font-semibold leading-tight sm:text-[12.5px]"
                       style={{ color: "var(--public-paper)" }}
                     >
                       Vet-Habeshated bench
                     </p>
                     <p
-                      className="mt-0.5 text-[11px]"
+                      className="mt-0.5 text-[9.5px] sm:text-[11px]"
                       style={{ color: "rgba(246,243,236,0.65)" }}
                     >
                       Ready before the role opens
@@ -164,12 +165,12 @@ export default function OverviewSection() {
                 </div>
               </div>
 
-              {/* Offset gold frame behind — editorial depth */}
+              {/* Offset gold frame — hidden on small screens */}
               <span
                 aria-hidden="true"
                 className="
                   pointer-events-none absolute -bottom-4 -right-4 -z-10
-                  h-full w-full rounded-[28px] sm:rounded-[36px]
+                  hidden h-full w-full rounded-[24px] sm:block sm:rounded-[36px]
                 "
                 style={{
                   background: "rgba(217,169,78,0.16)",
@@ -179,11 +180,11 @@ export default function OverviewSection() {
             </div>
           </Reveal>
 
-          {/* ============ RIGHT: eyebrow + editorial headline + copy + CTAs ============ */}
+          {/* RIGHT: editorial text */}
           <Reveal>
             <div className="relative">
               <p
-                className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em]"
+                className="inline-flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.18em] sm:text-[11px]"
                 style={{ color: "rgba(24,26,22,0.55)" }}
               >
                 <span
@@ -196,7 +197,7 @@ export default function OverviewSection() {
 
               <h2 className="mt-3 leading-[0.95]">
                 <span
-                  className="block text-[clamp(28px,5.2vw,62px)] font-light tracking-tight"
+                  className="block text-[clamp(24px,5.2vw,62px)] font-light tracking-tight"
                   style={{
                     fontFamily: "'Fraunces', serif",
                     color: "rgba(24,26,22,0.72)",
@@ -205,7 +206,7 @@ export default function OverviewSection() {
                   Where talent,
                 </span>
                 <span
-                  className="mt-1 block text-[clamp(32px,6vw,76px)] font-extrabold uppercase tracking-tight"
+                  className="mt-1 block text-[clamp(28px,6vw,76px)] font-extrabold uppercase tracking-tight"
                   style={{ color: "rgba(24,26,22,0.9)" }}
                 >
                   meets,
@@ -225,7 +226,7 @@ export default function OverviewSection() {
               </h2>
 
               <p
-                className="mt-6 max-w-[46ch] text-[14px] leading-relaxed sm:text-[14.5px]"
+                className="mt-5 max-w-[46ch] text-[13.5px] leading-relaxed sm:mt-6 sm:text-[14.5px]"
                 style={{ color: "rgba(24,26,22,0.68)" }}
               >
                 We vet professionals before the role opens. When you're
@@ -233,7 +234,7 @@ export default function OverviewSection() {
                 hundreds of CVs.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-8">
                 <a
                   href="#apply"
                   onClick={(e) => {
@@ -242,12 +243,13 @@ export default function OverviewSection() {
                   }}
                   className="
                     group/cta relative inline-flex items-center gap-2
-                    overflow-hidden rounded-full px-6 py-3
-                    text-[14px] font-medium
+                    overflow-hidden rounded-full px-5 py-2.5
+                    text-[13.5px] font-medium
                     transition-all duration-300
                     hover:-translate-y-0.5 active:translate-y-0
                     focus:outline-none focus-visible:ring-2
                     focus-visible:ring-offset-2
+                    sm:px-6 sm:py-3 sm:text-[14px]
                   "
                   style={{
                     background: "var(--public-teal)",
@@ -279,8 +281,9 @@ export default function OverviewSection() {
                     scrollTo("sectors");
                   }}
                   className="
-                    rounded-full px-4 py-3 text-[14px] font-medium
+                    rounded-full px-4 py-2.5 text-[13.5px] font-medium
                     underline-offset-4 transition-colors hover:underline
+                    sm:py-3 sm:text-[14px]
                   "
                   style={{ color: "rgba(24,26,22,0.75)" }}
                 >
@@ -289,10 +292,10 @@ export default function OverviewSection() {
               </div>
 
               {/* Micro-stat row */}
-              <div className="mt-10 flex flex-wrap items-center gap-x-10 gap-y-4">
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-10 sm:gap-x-10 sm:gap-y-4">
                 <div>
                   <p
-                    className="text-[28px] leading-none tabular-nums"
+                    className="text-[24px] leading-none tabular-nums sm:text-[28px]"
                     style={{
                       fontFamily: "'Fraunces', serif",
                       color: "rgba(24,26,22,0.88)",
@@ -301,7 +304,7 @@ export default function OverviewSection() {
                     4.9
                   </p>
                   <p
-                    className="mt-1 text-[10.5px] uppercase tracking-[0.16em]"
+                    className="mt-1 text-[10px] uppercase tracking-[0.16em] sm:text-[10.5px]"
                     style={{ color: "rgba(24,26,22,0.5)" }}
                   >
                     Candidate rating
@@ -309,19 +312,19 @@ export default function OverviewSection() {
                 </div>
 
                 <div
-                  className="h-10 w-px"
+                  className="hidden h-10 w-px sm:block"
                   style={{ background: "rgba(24,26,22,0.15)" }}
                 />
 
                 <div>
                   <p
-                    className="text-[14px] font-medium"
+                    className="text-[13.5px] font-medium sm:text-[14px]"
                     style={{ color: "rgba(24,26,22,0.85)" }}
                   >
                     People &amp; Culture team
                   </p>
                   <p
-                    className="mt-0.5 max-w-[26ch] text-[12px] leading-snug"
+                    className="mt-0.5 max-w-[26ch] text-[11.5px] leading-snug sm:text-[12px]"
                     style={{ color: "rgba(24,26,22,0.55)" }}
                   >
                     Vetted across 47 sectors — ready when you are.
@@ -329,7 +332,7 @@ export default function OverviewSection() {
                 </div>
               </div>
 
-              {/* Right-side dot matrix — hidden on small screens */}
+              {/* Dot matrix — hidden until md */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-6 top-24 hidden md:grid"
@@ -361,14 +364,15 @@ export default function OverviewSection() {
           </Reveal>
         </div>
 
-        {/* ==================== COMPACT INVITE BANNER ==================== */}
-        <Reveal className="mt-14 sm:mt-16">
+        {/* Invite banner */}
+        <Reveal className="mt-10 sm:mt-16">
           <div
             className="
-              group relative flex flex-col gap-4 rounded-2xl border p-5
+              group relative flex flex-col gap-4 rounded-2xl border p-4
               transition-all duration-500
               hover:-translate-y-0.5
               hover:shadow-[0_18px_40px_-24px_rgba(31,74,68,0.45)]
+              sm:p-5
               md:flex-row md:items-center md:justify-between
             "
             style={{
@@ -377,11 +381,11 @@ export default function OverviewSection() {
             }}
           >
             <div className="min-w-0">
-              <p className="text-[14px] font-medium">
+              <p className="text-[13.5px] font-medium sm:text-[14px]">
                 Know someone great? Send them the link.
               </p>
               <p
-                className="mt-0.5 text-[13px]"
+                className="mt-0.5 text-[12.5px] sm:text-[13px]"
                 style={{ color: "rgba(24,26,22,0.6)" }}
               >
                 They'll land on the apply form.
@@ -395,10 +399,11 @@ export default function OverviewSection() {
                 value={inviteUrl}
                 onFocus={(e) => e.currentTarget.select()}
                 className="
-                  min-w-0 flex-1 rounded-full border px-4 py-2
-                  font-mono text-[12.5px] outline-none
+                  min-w-0 flex-1 rounded-full border px-3.5 py-2
+                  font-mono text-[11.5px] outline-none
                   transition-all duration-200
                   focus:ring-[3px] focus:ring-[rgba(31,74,68,0.14)]
+                  sm:px-4 sm:text-[12.5px]
                 "
                 style={{
                   borderColor: "rgba(24,26,22,0.2)",
@@ -413,8 +418,9 @@ export default function OverviewSection() {
                 aria-live="polite"
                 className="
                   group/btn relative shrink-0 overflow-hidden rounded-full
-                  px-4 py-2 text-[13px] font-medium
+                  px-3.5 py-2 text-[12.5px] font-medium
                   transition-all duration-200 hover:-translate-y-0.5
+                  sm:px-4 sm:text-[13px]
                 "
                 style={{
                   background: copied
@@ -440,7 +446,7 @@ export default function OverviewSection() {
                         strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className="h-3.5 w-3.5 animate-scale-pop"
+                        className="h-3.5 w-3.5"
                       >
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
@@ -470,9 +476,9 @@ export default function OverviewSection() {
           </div>
         </Reveal>
 
-        {/* ==================== BOTTOM ICON STRIP ==================== */}
-        <div className="relative mt-12 flex items-center justify-between gap-4 sm:mt-14">
-          <div className="flex items-center gap-5 sm:gap-10">
+        {/* Bottom icon strip */}
+        <div className="relative mt-10 flex items-center justify-between gap-4 sm:mt-14">
+          <div className="flex items-center gap-4 sm:gap-10">
             {[
               {
                 icon: "sectors",
@@ -509,7 +515,7 @@ export default function OverviewSection() {
                 <span className="transition-colors duration-200 group-hover:text-[var(--public-teal)]">
                   <StripIcon name={item.icon} />
                 </span>
-                <span className="text-[9.5px] font-medium uppercase tracking-[0.14em] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                <span className="text-[9px] font-medium uppercase tracking-[0.14em] opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:text-[9.5px]">
                   {item.label}
                 </span>
               </button>
@@ -521,9 +527,10 @@ export default function OverviewSection() {
             onClick={openApply}
             aria-label="Join the talent pool"
             className="
-              group flex h-12 w-12 items-center justify-center rounded-full
+              group flex h-11 w-11 items-center justify-center rounded-full
               transition-all duration-300 hover:-translate-y-0.5
               hover:shadow-[0_14px_30px_-14px_rgba(31,74,68,0.6)]
+              sm:h-12 sm:w-12
             "
             style={{
               background: "var(--public-paper)",
@@ -557,9 +564,7 @@ export default function OverviewSection() {
   );
 }
 
-/* ============================================================
-   Strip icon — minimal outline glyphs
-   ============================================================ */
+/* StripIcon — unchanged */
 function StripIcon({ name }: { name: string }) {
   const cls = "h-5 w-5";
   switch (name) {
