@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import logo from "../../assets/VET ሐበሻ-logo.png";
+import logo from "../../assets/Vet-Habesha-logo.png";
 
 interface HeaderLogoProps {
   to?: string;
