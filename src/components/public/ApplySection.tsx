@@ -512,7 +512,7 @@ export default function ApplySection() {
                             className="font-normal"
                             style={{ color: "rgba(24,26,22,0.45)" }}
                           >
-                            (options — PDF, DOC, DOCX, max 5 MB)
+                            (optional — PDF, DOC, DOCX, max 5 MB)
                           </span>
                         </label>
 
