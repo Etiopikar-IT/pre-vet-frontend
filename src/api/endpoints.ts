@@ -9,6 +9,10 @@ export const endpoints = {
     resetPassword: "/auth/users/reset_password/",
     resetPasswordConfirm: "/auth/users/reset_password_confirm/",
   },
+   aboutus: {
+    vetHabeshaProfile: "/aboutus/vet-habesha-profile/",
+    partners: "/aboutus/partners/",
+  },
 
   accounts: {
     company: "/accounts/company/",

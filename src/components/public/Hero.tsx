@@ -1,50 +1,45 @@
 import { useEffect, useRef, useState } from "react";
 
+import { CONFIG } from "./config";
 import Reveal from "./Reveal";
 import { useApplyModal } from "../apply/ApplyModalContext";
 import { useData } from "../../hooks/useData";
 import { endpoints } from "../../api/endpoints";
-import type { PublicStats } from "../../types";
+import type { PublicStats, VetHabeshaProfile, Partner } from "../../types";
+import PromoVideoModal from "../aboutus/PromoVideoModal";
 
 interface HeroProps {
   onProcessClick: () => void;
 }
 
-/* ---------------------------------------------------------------
-   Placeholder imagery — Habesha professionals.
-   Swap these for your own assets in public/images/hero/ later.
-   --------------------------------------------------------------- */
-const AVATARS = [
-  // Ethiopian woman, portrait
-  "https://images.unsplash.com/photo-1600486913747-55e5470d6f40?w=200&h=200&fit=crop&crop=faces&q=80&auto=format",
-  // Ethiopian man, Addis Ababa
-  "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&h=200&fit=crop&crop=faces&q=80&auto=format",
-  // Ethiopian woman, smiling
-  "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&h=200&fit=crop&crop=faces&q=80&auto=format",
-  // Ethiopian man, portrait
-  "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=200&h=200&fit=crop&crop=faces&q=80&auto=format",
+const HERO_VIDEO =
+  "https://cdn.coverr.co/videos/coverr-a-team-working-together-in-an-office-1584/1080p.mp4";
+
+const HERO_POSTER =
+  "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=85&auto=format&fit=crop";
+
+const BACKDROPS = [
+  "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1600&q=80&auto=format&fit=crop",
 ];
 
-// Ethiopian team / office scene
-const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1000&q=85&auto=format&fit=crop";
+const FALLBACK_LOGO =
+  "https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=600&q=80&auto=format&fit=crop";
 
-/* ---------------------------------------------------------------
-   Count-up with ease-out cubic. Respects reduced motion.
-   --------------------------------------------------------------- */
-function useCountUp(target: number | null, duration = 1600) {
+function useCountUp(target: number | null, duration = 1500) {
   const [value, setValue] = useState(0);
   const raf = useRef<number | null>(null);
   const start = useRef<number | null>(null);
 
   useEffect(() => {
     if (target === null) return;
-
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setValue(target);
       return;
     }
-
     start.current = null;
     const tick = (ts: number) => {
       if (start.current === null) start.current = ts;
@@ -62,584 +57,478 @@ function useCountUp(target: number | null, duration = 1600) {
   return value;
 }
 
-/* ---------------------------------------------------------------
-   Mouse-parallax — returns dx/dy in -1..1
-   --------------------------------------------------------------- */
-function useParallax() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduced) return;
-
-    const onMove = (e: MouseEvent) => {
-      const rect = el.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const x = (e.clientX - cx) / rect.width;
-      const y = (e.clientY - cy) / rect.height;
-      setTilt({
-        x: Math.max(-1, Math.min(1, x)),
-        y: Math.max(-1, Math.min(1, y)),
-      });
-    };
-
-    const onLeave = () => setTilt({ x: 0, y: 0 });
-
-    el.addEventListener("mousemove", onMove);
-    el.addEventListener("mouseleave", onLeave);
-    return () => {
-      el.removeEventListener("mousemove", onMove);
-      el.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
-
-  return { ref, tilt };
-}
-
-/* ---------------------------------------------------------------
-   Stat block — near-white numbers with shadow, strong contrast
-   --------------------------------------------------------------- */
-function StatBlock({
-  value,
-  label,
-  loading,
-  delay = 0,
-}: {
-  value: number | null;
-  label: string;
-  loading: boolean;
-  delay?: number;
-}) {
-  const animated = useCountUp(loading ? null : value);
-  const isReady = !loading && value !== null;
-
-  return (
-    <div
-      className="group relative flex flex-col"
-      style={{
-        animation: `statReveal 700ms ${delay}ms cubic-bezier(.22,.61,.36,1) both`,
-      }}
-    >
-      {/* Number — near-white on dark glass */}
-      <span
-        className="text-[clamp(46px,6.2vw,68px)] leading-[0.85] tabular-nums transition-transform duration-500 group-hover:-translate-y-1"
-        style={{
-          fontFamily: "'Fraunces', serif",
-          fontWeight: 500,
-          color: "rgba(246,243,236,0.98)",
-          letterSpacing: "-0.02em",
-          textShadow: "0 2px 24px rgba(0,0,0,0.45)",
-        }}
-      >
-        {isReady ? (
-          animated.toLocaleString()
-        ) : (
-          <span style={{ opacity: 0.4 }}>—</span>
-        )}
-      </span>
-
-      {/* Label */}
-      <span
-        className="mt-3 text-[11px] font-medium uppercase tracking-[0.16em]"
-        style={{ color: "rgba(246,243,236,0.78)" }}
-      >
-        {label}
-      </span>
-
-      {isReady && (
-        <span
-          aria-hidden="true"
-          className="mt-2 h-[3px] w-10 origin-left rounded-full transition-transform duration-500 group-hover:scale-x-150"
-          style={{
-            background: "rgba(246,243,236,0.9)",
-            animation: "dotPulse 2.6s ease-in-out infinite",
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-/* ============================================================
-   Hero
-   ============================================================ */
 export default function Hero({ onProcessClick }: HeroProps) {
   const { open: openApply } = useApplyModal();
   const { data: stats, loading: statsLoading } = useData<PublicStats>(
     endpoints.accounts.publicStats,
   );
+  const { data: profile } = useData<VetHabeshaProfile>(
+    endpoints.aboutus.vetHabeshaProfile,
+  );
+  const { data: partners } = useData<Partner[]>(endpoints.aboutus.partners);
 
-  const { ref: parallaxRef, tilt } = useParallax();
+  const companies = useCountUp(statsLoading ? null : stats?.companies ?? null);
+  const candidates = useCountUp(
+    statsLoading ? null : stats?.candidates ?? null,
+  );
 
-  const [scrollY, setScrollY] = useState(0);
+  const partnerList = partners ?? [];
+  const slides =
+    partnerList.length > 0
+      ? partnerList.map((p, i) => ({
+          title: p.name,
+          tagline: p.tagline,
+          logo: p.logo_url || FALLBACK_LOGO,
+          backdrop:
+            profile?.promo_video_poster_url ||
+            BACKDROPS[i % BACKDROPS.length],
+          website: p.website,
+        }))
+      : [
+          {
+            title: "Vet-Habesha Partners",
+            tagline: "Trusted across Ethiopia",
+            logo: FALLBACK_LOGO,
+            backdrop:
+              profile?.promo_video_poster_url || BACKDROPS[0],
+            website: "",
+          },
+        ];
+
+  const [activeThumb, setActiveThumb] = useState(0);
+  const [promoOpen, setPromoOpen] = useState(false);
+
+  const safeIndex = activeThumb % slides.length;
+  const slide = slides[safeIndex];
+
   useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const id = setInterval(() => {
+      setActiveThumb((i) => (i + 1) % slides.length);
+    }, 4500);
+    return () => clearInterval(id);
+  }, [slides.length]);
 
   return (
-    <div
-      className="relative overflow-hidden border-b"
-      style={{ borderColor: "var(--public-line)" }}
-    >
-      {/* Dual radial halo */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 55% 50% at 20% 25%, rgba(31,74,68,0.09), transparent 65%), radial-gradient(ellipse 45% 45% at 92% 78%, rgba(31,74,68,0.06), transparent 65%)",
-        }}
-      />
+    <>
+      <section
+        className="relative overflow-hidden px-3 py-5 sm:px-6 sm:py-12"
+        style={{ background: "var(--public-paper)" }}
+      >
+        <div
+          className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[22px] sm:rounded-[36px]"
+          style={{
+            background: "var(--public-ink)",
+            boxShadow: "0 40px 90px -40px rgba(12,30,40,0.55)",
+          }}
+        >
+          {/* Backdrop */}
+          <img
+            key={`bg-${safeIndex}`}
+            src={slide.backdrop}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{ animation: "bgFade 700ms ease-out both" }}
+          />
 
-      {/* Dot grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.35]"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(24,26,22,0.16) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-          maskImage:
-            "radial-gradient(ellipse at center, black 40%, transparent 75%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse at center, black 40%, transparent 75%)",
-        }}
-      />
+          {/* Video motion layer */}
+          <video
+            className="absolute inset-0 h-full w-full object-cover opacity-40"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            poster={HERO_POSTER}
+            aria-hidden="true"
+          >
+            <source src={HERO_VIDEO} type="video/mp4" />
+          </video>
 
-      <div className="relative mx-auto grid max-w-[1120px] gap-12 px-8 py-20 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-12 md:py-24">
-        {/* ============ LEFT: copy ============ */}
-        <Reveal>
-          <div>
-            {/* Eyebrow badge */}
-            <p
-              className="mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11.5px] font-medium uppercase tracking-[0.14em]"
-              style={{
-                borderColor: "var(--public-line)",
-                color: "var(--public-teal)",
-                background: "var(--public-paper-raised)",
-              }}
+          {/* Dark wash */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(12,30,24,0.85) 0%, rgba(12,30,24,0.55) 45%, rgba(12,30,24,0.35) 100%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 60% 55% at 60% 40%, transparent 40%, rgba(8,18,14,0.5) 100%)",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 40% 30% at 15% 15%, rgba(217,169,78,0.14), transparent 65%), radial-gradient(ellipse 50% 35% at 85% 90%, rgba(31,74,68,0.25), transparent 70%)",
+            }}
+          />
+
+          {/* NAV */}
+          <nav className="relative z-20 flex items-center justify-between gap-3 px-4 py-4 sm:px-9 sm:py-6">
+            <a
+              href="#"
+              onClick={(e) => e.preventDefault()}
+              className="text-[14px] font-semibold tracking-tight sm:text-[16px]"
+              style={{ color: "var(--public-paper)" }}
             >
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full"
-                style={{
-                  background: "var(--public-teal)",
-                  animation: "dotPulse 2.4s ease-in-out infinite",
-                }}
-              />
-              Pre-vetted talent
-            </p>
+              {CONFIG.companyName}
+            </a>
 
-            {/* Headline */}
-            <h1
-              className="text-[clamp(40px,6vw,76px)] leading-[0.98] tracking-[-0.02em]"
-              style={{
-                fontFamily: "'Fraunces', serif",
-                fontWeight: 500,
-              }}
+            <div
+              className="hidden items-center gap-7 text-[12.5px] font-medium md:flex"
+              style={{ color: "rgba(246,243,236,0.78)" }}
             >
-              Hire from the
-              <br />
-              bench, not
-              <br />
-              the{" "}
-              <span
-                className="relative inline-block"
-                style={{ color: "var(--public-teal)" }}
+              {[
+                { label: "Overview", href: "#overview" },
+                { label: "Sectors", href: "#sectors" },
+                { label: "How it works", href: "#process" },
+                { label: "Team", href: "#team" },
+                { label: "After you join", href: "#after" },
+              ].map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="transition-colors duration-200 hover:text-[var(--public-gold)]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div
+                className="flex items-center gap-2 rounded-full px-2 py-1 backdrop-blur-md"
+                style={{ background: "rgba(10,12,10,0.4)" }}
               >
-                stack
                 <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-1 -z-10 h-3 origin-left rounded-sm"
+                  className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-white"
+                >
+                  <img
+                    src={slide.logo}
+                    alt=""
+                    className="h-full w-full object-contain p-0.5"
+                  />
+                </span>
+                <span
+                  className="hidden pr-2 text-[12px] font-medium sm:inline"
+                  style={{ color: "rgba(246,243,236,0.9)" }}
+                >
+                  {slide.title}
+                </span>
+              </div>
+            </div>
+          </nav>
+
+          {/* HEADLINE */}
+          <div className="relative z-10 px-4 pt-1 text-center sm:px-10 sm:pt-6">
+            <h1
+              className="mx-auto max-w-[16ch] text-[clamp(24px,5.6vw,46px)] font-semibold leading-[1.08] tracking-tight"
+              style={{
+                color: "var(--public-paper)",
+                textShadow: "0 2px 30px rgba(0,0,0,0.35)",
+              }}
+            >
+              Where talent meets,,
+              <br />
+              opportunities.
+            </h1>
+          </div>
+
+          {/* MIDDLE */}
+          <div className="relative z-10 grid items-center gap-5 px-4 pb-6 pt-5 sm:px-10 sm:pb-10 sm:pt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-end md:gap-4">
+            {/* LEFT */}
+            <Reveal>
+              <div className="mx-auto w-full max-w-[340px] md:mx-0 md:max-w-[300px]">
+                <button
+                  type="button"
+                  onClick={() => setPromoOpen(true)}
+                  className="group relative flex w-full items-center gap-3 rounded-xl p-2.5 text-left shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-0.5"
+                  style={{ background: "var(--public-paper)" }}
+                >
+                  <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md sm:h-16 sm:w-24 bg-white">
+                    <img
+                      src={profile?.promo_video_poster_url || slide.logo}
+                      alt=""
+                      className="h-full w-full object-contain p-1"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <span
+                        className="flex h-7 w-7 items-center justify-center rounded-full shadow-lg"
+                        style={{
+                          background: "rgba(12,30,24,0.75)",
+                          color: "var(--public-paper)",
+                        }}
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="h-3 w-3 translate-x-[1px]"
+                        >
+                          <polygon points="6 4 20 12 6 20 6 4" />
+                        </svg>
+                      </span>
+                    </span>
+                  </span>
+                  <span className="pr-2">
+                    <span
+                      className="block text-[10.5px] font-semibold uppercase tracking-[0.14em]"
+                      style={{ color: "var(--public-teal)" }}
+                    >
+                      Watch
+                    </span>
+                    <span
+                      className="mt-0.5 block text-[13px] font-semibold leading-tight"
+                      style={{ color: "rgba(24,26,22,0.9)" }}
+                    >
+                      How vetting works
+                    </span>
+                  </span>
+                </button>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4">
+                  <Stat
+                    label="Companies"
+                    value={statsLoading ? null : companies}
+                  />
+                  <Stat
+                    label="Vetted candidates"
+                    value={statsLoading ? null : candidates}
+                  />
+                </div>
+
+                <p
+                  className="mt-4 hidden max-w-[30ch] text-[12.5px] leading-relaxed sm:block sm:mt-5"
+                  style={{ color: "rgba(246,243,236,0.72)" }}
+                >
+                  Ethiopia's bench — Vet-Habeshated across{" "}
+                  <span style={{ color: "var(--public-gold)" }}>
+                    {CONFIG.sectors.length} sectors
+                  </span>
+                  , ready before the role opens.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={openApply}
+                  className="group/cta mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[12.5px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-14px_rgba(217,169,78,0.7)] sm:mt-5 sm:w-auto sm:justify-start"
                   style={{
-                    background: "rgba(31,74,68,0.14)",
-                    animation:
-                      "underlineSweep 1.2s 0.3s cubic-bezier(.22,1,.36,1) both",
+                    background: "var(--public-gold)",
+                    color: "var(--public-ink)",
                   }}
+                >
+                  Join the talent pool
+                  <span
+                    aria-hidden="true"
+                    className="transition-transform duration-300 group-hover/cta:translate-x-1"
+                  >
+                    →
+                  </span>
+                </button>
+              </div>
+            </Reveal>
+
+            {/* RIGHT — partner logo card (replaces people photo) */}
+            {/* RIGHT — transparent partner logo only */}
+<Reveal>
+  <div className="relative flex justify-center md:justify-end">
+    <a
+      href={slide.website || undefined}
+      target={slide.website ? "_blank" : undefined}
+      rel={slide.website ? "noopener noreferrer" : undefined}
+      className="flex items-center justify-center"
+      aria-label={slide.title}
+    >
+      <img
+        key={`logo-${safeIndex}`}
+        src={slide.logo}
+        alt={slide.title}
+        className="h-[160px] w-auto max-w-[260px] object-contain drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)] sm:h-[220px] sm:max-w-[320px] md:h-[260px] md:max-w-[340px]"
+        style={{ animation: "bgFade 700ms ease-out both" }}
+      />
+    </a>
+  </div>
+</Reveal>
+          </div>
+
+          {/* BOTTOM CAROUSEL */}
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 px-4 pb-5 sm:gap-3 sm:px-10 sm:pb-9">
+            <div
+              className="flex w-full items-center gap-3 rounded-full px-3 py-2 pr-4 backdrop-blur-md sm:w-auto sm:gap-4 sm:pl-4 sm:pr-5"
+              style={{ background: "rgba(10,12,10,0.5)" }}
+            >
+              <span className="relative h-11 w-16 shrink-0 overflow-hidden rounded-full bg-white sm:h-14 sm:w-20">
+                <img
+                  key={safeIndex}
+                  src={slide.logo}
+                  alt=""
+                  className="h-full w-full object-contain p-1"
+                  style={{ animation: "thumbIn 500ms ease-out both" }}
                 />
               </span>
-              .
-            </h1>
 
-            {/* Pitch */}
-            <p
-              className="mt-6 max-w-[42ch] text-[16.5px] leading-relaxed"
-              style={{ color: "rgba(24,26,22,0.72)" }}
-            >
-              We vet professionals before the role opens — so you get three
-              great candidates instead of three hundred CVs.
-            </p>
+              <div className="min-w-0 flex-1">
+                <p
+                  className="text-[10.5px] font-medium uppercase tracking-[0.16em]"
+                  style={{ color: "rgba(246,243,236,0.6)" }}
+                >
+                  Next partner
+                </p>
+                <p
+                  className="mt-0.5 truncate text-[13px] font-semibold"
+                  style={{ color: "var(--public-paper)" }}
+                >
+                  {slide.title}
+                </p>
+              </div>
 
-            {/* CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={openApply}
-                className="
-                  group/cta relative inline-flex items-center gap-2
-                  overflow-hidden rounded-sm px-6 py-3
-                  text-[14.5px] font-medium
-                  transition-all duration-300
-                  hover:-translate-y-0.5 active:translate-y-0
-                  focus:outline-none focus-visible:ring-2
-                  focus-visible:ring-offset-2 focus-visible:ring-[rgba(31,74,68,0.5)]
-                "
+                onClick={() =>
+                  setActiveThumb((i) => (i + 1) % slides.length)
+                }
+                aria-label="Next"
+                className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 hover:bg-white/20"
                 style={{
-                  background: "var(--public-teal)",
+                  background: "rgba(246,243,236,0.12)",
                   color: "var(--public-paper)",
-                  boxShadow: "0 10px 26px -14px rgba(31,74,68,0.7)",
                 }}
               >
-                <span
-                  aria-hidden="true"
-                  className="
-                    pointer-events-none absolute inset-0 -translate-x-full
-                    bg-gradient-to-r from-transparent via-white/25 to-transparent
-                    transition-transform duration-700
-                    group-hover/cta:translate-x-full
-                  "
-                />
-                <span className="relative">Join the talent pool</span>
-                <span
-                  aria-hidden="true"
-                  className="relative transition-transform duration-300 group-hover/cta:translate-x-1"
-                >
-                  →
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onProcessClick}
-                className="
-                  group inline-flex items-center gap-2 rounded-sm px-4 py-3
-                  text-[14.5px] font-medium transition-colors
-                  hover:text-[rgba(24,26,22,0.95)]
-                  focus:outline-none focus-visible:ring-2
-                  focus-visible:ring-[rgba(31,74,68,0.4)]
-                "
-                style={{ color: "rgba(24,26,22,0.7)" }}
-              >
-                <span>See how vetting works</span>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                  className="h-4 w-4"
                 >
-                  <path d="M5 12h14" />
-                  <path d="m12 5 7 7-7 7" />
+                  <polyline points="9 18 15 12 9 6" />
                 </svg>
               </button>
             </div>
 
-            {/* Avatar stack + count */}
-            <div className="mt-10 flex flex-wrap items-center gap-6">
-              <div className="flex items-center">
-                <div className="flex -space-x-2">
-                  {AVATARS.map((src, i) => (
-                    <img
-                      key={src}
-                      src={src}
-                      alt=""
-                      loading="lazy"
-                      className="
-                        h-9 w-9 rounded-full border-2 object-cover
-                        transition-transform duration-300 hover:-translate-y-1
-                      "
-                      style={{
-                        borderColor: "var(--public-paper)",
-                        animation: `avatarIn 500ms ${300 + i * 90}ms cubic-bezier(.22,1,.36,1) both`,
-                      }}
-                    />
-                  ))}
-                </div>
-                <span
-                  className="ml-3 text-[12px]"
-                  style={{ color: "rgba(24,26,22,0.55)" }}
-                >
-                  <strong style={{ color: "rgba(24,26,22,0.85)" }}>
-                    {stats?.candidates
-                      ? stats.candidates.toLocaleString()
-                      : "—"}
-                  </strong>{" "}
-                  vetted candidates on file
-                </span>
-              </div>
-            </div>
-
-            {/* Trust row */}
-            <div
-              className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px]"
-              style={{ color: "rgba(24,26,22,0.5)" }}
-            >
-              <span className="flex items-center gap-1.5">
-                <CheckDot />
-                Vetted before the job opens
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckDot />
-                No spam, no dead CVs
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckDot />
-                You choose who to meet
-              </span>
-            </div>
-          </div>
-        </Reveal>
-
-        {/* ============ RIGHT: visual ============ */}
-        <Reveal>
-          <div
-            ref={parallaxRef}
-            data-hero-anim
-            className="relative"
-            style={{
-              animation: "softFloat 9s ease-in-out infinite",
-              transform: `translate3d(${tilt.x * 6}px, ${
-                tilt.y * 6 - scrollY * 0.06
-              }px, 0)`,
-              transition: "transform 300ms cubic-bezier(.22,1,.36,1)",
-              willChange: "transform",
-            }}
-          >
-            {/* Main image card */}
-            <div
-              className="relative overflow-hidden rounded-2xl border shadow-[0_24px_60px_-30px_rgba(31,74,68,0.45)]"
-              style={{ borderColor: "var(--public-line)" }}
-            >
-              <img
-                src={HERO_IMAGE}
-                alt="Habesha professionals collaborating"
-                className="h-[440px] w-full object-cover"
-                loading="eager"
-                // fetchpriority="high"
-              />
-
-              {/* Strong gradient overlay so LIVE pill + stats pop */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(to top, rgba(10,12,10,0.85) 0%, rgba(10,12,10,0.4) 35%, rgba(10,12,10,0.05) 60%, rgba(10,12,10,0.25) 100%)",
-                }}
-              />
-
-              {/* LIVE pill */}
-              <span
-                className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
-                style={{
-                  background: "var(--public-teal)",
-                  color: "var(--public-paper)",
-                  boxShadow: "0 8px 20px -10px rgba(31,74,68,0.6)",
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full"
+            <div className="mx-auto flex items-center gap-2 sm:mx-0">
+              {slides.map((s, i) => (
+                <button
+                  key={`${s.title}-${i}`}
+                  type="button"
+                  onClick={() => setActiveThumb(i)}
+                  aria-label={`Show ${s.title}`}
+                  className={`
+                    relative h-11 w-11 overflow-hidden rounded-full border-2 bg-white
+                    transition-all duration-300 sm:h-14 sm:w-14
+                    ${i === safeIndex ? "scale-105 opacity-100" : "opacity-60 hover:opacity-90"}
+                  `}
                   style={{
-                    background: "var(--public-paper)",
-                    animation: "dotPulse 1.8s ease-in-out infinite",
-                  }}
-                />
-                Live
-              </span>
-
-              {/* Glass stats card */}
-              <div
-                className="absolute inset-x-4 bottom-4 rounded-xl border p-5"
-                style={{
-                  borderColor: "rgba(246,243,236,0.22)",
-                  background: "rgba(12,14,12,0.72)",
-                  WebkitBackdropFilter: "blur(14px)",
-                  backdropFilter: "blur(14px)",
-                  boxShadow: "0 12px 40px -16px rgba(0,0,0,0.5)",
-                }}
-              >
-                <div className="grid grid-cols-2 gap-6">
-                  <StatBlock
-                    value={stats?.companies ?? null}
-                    label="Companies hiring"
-                    loading={statsLoading}
-                    delay={0}
-                  />
-                  <StatBlock
-                    value={stats?.candidates ?? null}
-                    label="Candidates on file"
-                    loading={statsLoading}
-                    delay={140}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Floating mini-candidate card #1 */}
-            <div
-              className="
-                absolute -left-6 top-8 hidden w-56 rounded-xl border p-3
-                shadow-[0_14px_30px_-14px_rgba(31,74,68,0.45)]
-                md:block
-              "
-              style={{
-                borderColor: "var(--public-line)",
-                background: "var(--public-paper-raised)",
-                animation: "cardFloatA 7s ease-in-out infinite",
-              }}
-            >
-              <div className="flex items-center gap-3">
-                <img
-                  src={AVATARS[0]}
-                  alt=""
-                  className="h-10 w-10 rounded-full object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-semibold text-[rgba(24,26,22,0.9)]">
-                    Software Engineer
-                  </p>
-                  <p
-                    className="mt-0.5 truncate text-[11px]"
-                    style={{ color: "rgba(24,26,22,0.55)" }}
-                  >
-                    Senior · Remote
-                  </p>
-                </div>
-                <span
-                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                  style={{
-                    background: "rgba(31,74,68,0.12)",
-                    color: "var(--public-teal)",
+                    borderColor:
+                      i === safeIndex
+                        ? "var(--public-gold)"
+                        : "rgba(246,243,236,0.35)",
                   }}
                 >
-                  Vetted
-                </span>
-              </div>
+                  <img
+                    src={s.logo}
+                    alt=""
+                    className="h-full w-full object-contain p-1"
+                  />
+                </button>
+              ))}
             </div>
 
-            {/* Floating mini-candidate card #2 */}
-            <div
-              className="
-                absolute -right-4 bottom-28 hidden w-52 rounded-xl border p-3
-                shadow-[0_14px_30px_-14px_rgba(31,74,68,0.45)]
-                md:block
-              "
-              style={{
-                borderColor: "var(--public-line)",
-                background: "var(--public-paper-raised)",
-                animation: "cardFloatB 9s ease-in-out infinite",
-              }}
+            <button
+              type="button"
+              onClick={onProcessClick}
+              className="ml-auto hidden items-center gap-1.5 text-[12px] font-medium transition-colors duration-200 hover:text-[var(--public-gold)] sm:inline-flex"
+              style={{ color: "rgba(246,243,236,0.7)" }}
             >
-              <div className="flex items-center gap-3">
-                <img
-                  src={AVATARS[2]}
-                  alt=""
-                  className="h-10 w-10 rounded-full object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-semibold text-[rgba(24,26,22,0.9)]">
-                    Product Manager
-                  </p>
-                  <p
-                    className="mt-0.5 truncate text-[11px]"
-                    style={{ color: "rgba(24,26,22,0.55)" }}
-                  >
-                    Mid · Hybrid
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Accent dots */}
-            <span
-              aria-hidden="true"
-              className="absolute -left-4 bottom-12 h-2 w-2 rounded-full"
-              style={{ background: "var(--public-teal)", opacity: 0.4 }}
-            />
-            <span
-              aria-hidden="true"
-              className="absolute -right-2 top-16 h-1.5 w-1.5 rounded-full"
-              style={{ background: "var(--public-teal)", opacity: 0.5 }}
-            />
+              Browse all
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-3.5 w-3.5"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
           </div>
-        </Reveal>
-      </div>
+        </div>
 
-      {/* ============ Animations ============ */}
-      <style>{`
-        @keyframes statReveal {
-          from { opacity: 0; transform: translateY(14px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes dotPulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50%      { opacity: 0.4; transform: scale(0.6); }
-        }
-        @keyframes softFloat {
-          0%, 100% { transform: translateY(0); }
-          50%      { transform: translateY(-6px); }
-        }
-        @keyframes cardFloatA {
-          0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-          50%      { transform: translateY(-8px) rotate(-1.5deg); }
-        }
-        @keyframes cardFloatB {
-          0%, 100% { transform: translateY(0) rotate(1.5deg); }
-          50%      { transform: translateY(-10px) rotate(1.5deg); }
-        }
-        @keyframes underlineSweep {
-          0%   { transform: scaleX(0); opacity: 0; }
-          100% { transform: scaleX(1); opacity: 1; }
-        }
-        @keyframes avatarIn {
-          from { opacity: 0; transform: translateY(8px) scale(0.85); }
-          to   { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          [data-hero-anim] *, [data-hero-anim] { animation: none !important; }
-          [data-hero-anim] { animation: none !important; }
-        }
-      `}</style>
-    </div>
+        <style>{`
+          @keyframes thumbIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to   { opacity: 1; transform: scale(1); }
+          }
+          @keyframes bgFade {
+            from { opacity: 0; transform: scale(1.04); }
+            to   { opacity: 1; transform: scale(1); }
+          }
+          @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+          }
+        `}</style>
+      </section>
+
+      <PromoVideoModal open={promoOpen} onClose={() => setPromoOpen(false)} />
+    </>
   );
 }
 
-/* ---------- Small checkmark for the trust row ---------- */
-function CheckDot() {
+function Stat({
+  label,
+  value,
+}: {
+  label: string;
+  value: number | null;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      className="inline-flex h-4 w-4 items-center justify-center rounded-full"
-      style={{
-        background: "rgba(31,74,68,0.1)",
-        color: "var(--public-teal)",
-      }}
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-2.5 w-2.5"
+    <div>
+      <p
+        className="text-[22px] leading-none tabular-nums sm:text-[26px]"
+        style={{
+          fontFamily: "'Fraunces', serif",
+          fontWeight: 500,
+          color: "var(--public-gold)",
+          textShadow: "0 2px 18px rgba(0,0,0,0.35)",
+        }}
       >
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-    </span>
+        {value === null ? (
+          <span style={{ opacity: 0.35 }}>—</span>
+        ) : (
+          value.toLocaleString()
+        )}
+      </p>
+      <p
+        className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em]"
+        style={{ color: "rgba(246,243,236,0.6)" }}
+      >
+        {label}
+      </p>
+    </div>
   );
 }
