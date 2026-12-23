@@ -83,7 +83,7 @@ export default function PublicFooter() {
               className="mt-4 max-w-[36ch] text-[13.5px] leading-relaxed"
               style={{ color: "rgba(246,243,236,0.62)" }}
             >
-              A VET ሐበሻted talent bench connecting Ethiopia's strongest
+              A VET ሐበሻ talent bench connecting Ethiopia's strongest
               professionals with the teams that will shape what comes next.
             </p>
 
@@ -212,7 +212,7 @@ export default function PublicFooter() {
                   animation: "dotPulse 2.4s ease-in-out infinite",
                 }}
               />
-              VET ሐበሻted Talent Platform
+              VET ሐበሻ Talent Platform
             </span>
 
             <a
