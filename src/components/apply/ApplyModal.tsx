@@ -12,10 +12,12 @@ import { useApplyModal } from "./ApplyModalContext";
 import { useTaxonomy } from "../../hooks/useTaxonomy";
 import ConsentDialog from "../../components/apply/ConcentDialog";
 import ImageCropDialog from "../../components/apply/ImageCropDialog";
+import UpdateProfilePrompt from "../../components/apply/UpdateProfilePrompt";
 
 interface TalentPoolResponse {
   detail: string;
   created: boolean;
+  exists?: boolean;
 }
 
 const TOTAL_STEPS = 5;
@@ -55,12 +57,14 @@ export default function ApplyModal() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
   const [step, setStep] = useState(0);
 
   const {
     create,
     loading: submitting,
     error: serverError,
+    status: submitStatus,
   } = useCreate<TalentPoolResponse>();
 
   /* ---------- Cascades derived from API ---------- */
@@ -101,6 +105,8 @@ export default function ApplyModal() {
       if (e.key === "Escape") {
         if (pendingPhoto) {
           setPendingPhoto(null);
+        } else if (updatePromptOpen) {
+          if (!submitting) setUpdatePromptOpen(false);
         } else if (consentOpen) {
           if (!submitting) setConsentOpen(false);
         } else {
@@ -110,7 +116,7 @@ export default function ApplyModal() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, close, consentOpen, submitting, pendingPhoto]);
+  }, [isOpen, close, consentOpen, submitting, pendingPhoto, updatePromptOpen]);
 
   /* Reset on close */
   useEffect(() => {
@@ -133,6 +139,7 @@ export default function ApplyModal() {
     setErrors({});
     setSubmitted(false);
     setConsentOpen(false);
+    setUpdatePromptOpen(false);
     setStep(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -268,7 +275,8 @@ export default function ApplyModal() {
     setConsentOpen(true);
   };
 
-  const proceedWithSubmit = async () => {
+  /* ---------- Build the FormData payload (shared by create + update) ---------- */
+  const buildPayload = (forUpdate = false): FormData => {
     const formData = new FormData();
     formData.append("full_name", fullName.trim());
     formData.append("email", email.trim());
@@ -284,16 +292,48 @@ export default function ApplyModal() {
     if (message) formData.append("message", message.trim());
     if (profilePhoto) formData.append("profile_photo", profilePhoto);
     if (cvFile) formData.append("cv", cvFile);
+    if (forUpdate) formData.append("update", "true");
+    return formData;
+  };
 
+  const proceedWithSubmit = async () => {
     const result = await create(
       endpoints.accounts.publicTalentPool,
-      formData,
+      buildPayload(false),
     );
 
     if (result) {
       setConsentOpen(false);
       setSubmitted(true);
+      return;
     }
+
+    // 409 → profile already exists for this email → ask user
+    if (submitStatus === 409) {
+      setConsentOpen(false);
+      setUpdatePromptOpen(true);
+    }
+  };
+
+  const handleUpdateProfile = async () => {
+    const result = await create(
+      endpoints.accounts.publicTalentPool,
+      buildPayload(true),
+    );
+
+    if (result) {
+      setUpdatePromptOpen(false);
+      setSubmitted(true);
+    }
+  };
+
+  const handleDiscard = () => {
+    setUpdatePromptOpen(false);
+    close();
+  };
+
+  const handleCancelPrompt = () => {
+    setUpdatePromptOpen(false);
   };
 
   const resetAll = () => {
@@ -361,7 +401,7 @@ export default function ApplyModal() {
         aria-hidden="true"
       />
 
-      {/* Split card — taller, step body scrolls if needed */}
+      {/* Split card */}
       <div className="relative z-10 grid h-[min(760px,94vh)] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)] md:grid-cols-[1.05fr_1fr]">
         {/* Left media */}
         <div className="relative hidden overflow-hidden md:block">
@@ -459,7 +499,6 @@ export default function ApplyModal() {
                 {stepSub}
               </p>
 
-              {/* Step body — scrollable fallback if content overflows */}
               <div className="apply-step-scroll flex min-h-0 flex-1 flex-col justify-start overflow-y-auto pr-1">
                 {step === 0 && (
                   <div className="flex flex-col gap-4">
@@ -525,7 +564,11 @@ export default function ApplyModal() {
                               : "Select a category"}
                         </option>
                         {categories.map((c) => (
-                          <option key={c.name} value={c.name} className="text-[#12333c]">
+                          <option
+                            key={c.name}
+                            value={c.name}
+                            className="text-[#12333c]"
+                          >
                             {c.name}
                           </option>
                         ))}
@@ -561,7 +604,11 @@ export default function ApplyModal() {
                               Select a sector
                             </option>
                             {categorySectors.map((s) => (
-                              <option key={s} value={s} className="text-[#12333c]">
+                              <option
+                                key={s}
+                                value={s}
+                                className="text-[#12333c]"
+                              >
                                 {s}
                               </option>
                             ))}
@@ -594,7 +641,11 @@ export default function ApplyModal() {
                                 : "Select the closest role"}
                             </option>
                             {sectorRoles.map((r) => (
-                              <option key={r} value={r} className="text-[#12333c]">
+                              <option
+                                key={r}
+                                value={r}
+                                className="text-[#12333c]"
+                              >
                                 {r}
                               </option>
                             ))}
@@ -625,7 +676,11 @@ export default function ApplyModal() {
                           Select your level
                         </option>
                         {CONFIG.experienceLevels.map((lvl) => (
-                          <option key={lvl.value} value={lvl.value} className="text-[#12333c]">
+                          <option
+                            key={lvl.value}
+                            value={lvl.value}
+                            className="text-[#12333c]"
+                          >
                             {lvl.label}
                           </option>
                         ))}
@@ -652,7 +707,11 @@ export default function ApplyModal() {
                           Select your status
                         </option>
                         {CONFIG.careerStatuses.map((s) => (
-                          <option key={s.value} value={s.value} className="text-[#12333c]">
+                          <option
+                            key={s.value}
+                            value={s.value}
+                            className="text-[#12333c]"
+                          >
                             {s.label}
                           </option>
                         ))}
@@ -700,7 +759,9 @@ export default function ApplyModal() {
                                   prev === mode.value ? "" : mode.value,
                                 )
                               }
-                              className={`${optionRow} ${active ? optionActive : optionIdle}`}
+                              className={`${optionRow} ${
+                                active ? optionActive : optionIdle
+                              }`}
                               aria-pressed={active}
                             >
                               <span
@@ -803,7 +864,9 @@ export default function ApplyModal() {
                         />
                         <span className="truncate text-[13px] text-[#cfdbde]">
                           {cvFile
-                            ? `${cvFile.name} (${(cvFile.size / 1024).toFixed(0)} KB)`
+                            ? `${cvFile.name} (${(
+                                cvFile.size / 1024
+                              ).toFixed(0)} KB)`
                             : "No file selected"}
                         </span>
                         {cvFile && (
@@ -821,7 +884,6 @@ export default function ApplyModal() {
                       </div>
                     </div>
 
-                    {/* Telegram */}
                     <div>
                       <label htmlFor="m-telegram" className={labelClass}>
                         Telegram{" "}
@@ -879,7 +941,8 @@ export default function ApplyModal() {
                       <div className={errorClass}>{errors.link ?? ""}</div>
                     </div>
 
-                    {serverError && (
+                    {/* Hide server error when it's the 409 — we're showing the prompt */}
+                    {serverError && submitStatus !== 409 && (
                       <div className="rounded-xl bg-red-500/15 p-3 text-xs text-red-300">
                         {serverError}
                       </div>
@@ -921,7 +984,9 @@ export default function ApplyModal() {
                     disabled={submitting || noCategories}
                     className="h-11 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97] disabled:opacity-60"
                     title={
-                      noCategories ? "Categories are not set up yet" : undefined
+                      noCategories
+                        ? "Categories are not set up yet"
+                        : undefined
                     }
                   >
                     {submitting ? "Sending..." : "Send my profile"}
@@ -940,6 +1005,14 @@ export default function ApplyModal() {
         onCancel={() => setConsentOpen(false)}
       />
 
+      <UpdateProfilePrompt
+        open={updatePromptOpen}
+        submitting={submitting}
+        onUpdate={handleUpdateProfile}
+        onDiscard={handleDiscard}
+        onCancel={handleCancelPrompt}
+      />
+
       {pendingPhoto && (
         <ImageCropDialog
           file={pendingPhoto}
@@ -954,7 +1027,10 @@ export default function ApplyModal() {
           background: rgba(246,217,172,0.35);
           border-radius: 999px;
         }
-        .apply-step-scroll { scrollbar-width: thin; scrollbar-color: rgba(246,217,172,0.35) transparent; }
+        .apply-step-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(246,217,172,0.35) transparent;
+        }
       `}</style>
     </div>
   );

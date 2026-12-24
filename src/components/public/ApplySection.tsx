@@ -12,10 +12,12 @@ import { useCreate } from "../../hooks/useCreate";
 import { useTaxonomy } from "../../hooks/useTaxonomy";
 import ConsentDialog from "../../components/apply/ConcentDialog";
 import ImageCropDialog from "../../components/apply/ImageCropDialog";
+import UpdateProfilePrompt from "../../components/apply/UpdateProfilePrompt";
 
 interface TalentPoolResponse {
   detail: string;
   created: boolean;
+  exists?: boolean;
 }
 
 const STEPS = [
@@ -44,6 +46,7 @@ export default function ApplySection() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -51,6 +54,7 @@ export default function ApplySection() {
     create,
     loading: submitting,
     error: serverError,
+    status: submitStatus,
     reset: resetCreate,
   } = useCreate<TalentPoolResponse>();
 
@@ -201,7 +205,8 @@ export default function ApplySection() {
     setConsentOpen(true);
   };
 
-  const proceedWithSubmit = async () => {
+  /* ---------- Build the FormData payload ---------- */
+  const buildPayload = (forUpdate = false): FormData => {
     const formData = new FormData();
     formData.append("full_name", fullName.trim());
     formData.append("email", email.trim());
@@ -212,12 +217,48 @@ export default function ApplySection() {
     if (message) formData.append("message", message.trim());
     if (profilePhoto) formData.append("profile_photo", profilePhoto);
     if (cvFile) formData.append("cv", cvFile);
+    if (forUpdate) formData.append("update", "true");
+    return formData;
+  };
 
-    const result = await create(endpoints.accounts.publicTalentPool, formData);
+  const proceedWithSubmit = async () => {
+    const result = await create(
+      endpoints.accounts.publicTalentPool,
+      buildPayload(false),
+    );
+
     if (result) {
       setConsentOpen(false);
       setSubmitted(true);
+      return;
     }
+
+    // 409 → profile already exists for this email → ask user
+    if (submitStatus === 409) {
+      setConsentOpen(false);
+      setUpdatePromptOpen(true);
+    }
+  };
+
+  const handleUpdateProfile = async () => {
+    const result = await create(
+      endpoints.accounts.publicTalentPool,
+      buildPayload(true),
+    );
+
+    if (result) {
+      setUpdatePromptOpen(false);
+      setSubmitted(true);
+    }
+  };
+
+  const handleDiscard = () => {
+    setUpdatePromptOpen(false);
+    resetCreate();
+  };
+
+  const handleCancelPrompt = () => {
+    setUpdatePromptOpen(false);
   };
 
   const handleReset = () => {
@@ -314,7 +355,7 @@ export default function ApplySection() {
                   when something opens? Feel free to tell us — we're here.
                 </p>
 
-                {/* ---------- Step progress ---------- */}
+                {/* Step progress */}
                 <div className="mt-5 sm:mt-7">
                   <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.16em] sm:text-[11px]">
                     {STEPS.map((label, i) => (
@@ -504,7 +545,6 @@ export default function ApplySection() {
                         optional
                       />
 
-                      {/* Telegram */}
                       <PillField
                         label="Telegram"
                         id="telegram"
@@ -748,8 +788,8 @@ export default function ApplySection() {
                     </div>
                   )}
 
-                  {/* Server error */}
-                  {serverError && (
+                  {/* Server error — hide raw message when 409 (prompt will open instead) */}
+                  {serverError && submitStatus !== 409 && (
                     <div
                       className="mt-4 rounded-xl border p-3 text-[12.5px] sm:mt-5 sm:text-[13px]"
                       style={{
@@ -762,7 +802,7 @@ export default function ApplySection() {
                     </div>
                   )}
 
-                  {/* ---------- Nav buttons ---------- */}
+                  {/* Nav buttons */}
                   <div className="mt-5 flex items-center gap-2.5 sm:mt-7 sm:gap-3">
                     {step > 0 && (
                       <button
@@ -885,7 +925,6 @@ export default function ApplySection() {
                     reads every message.
                   </p>
 
-                  {/* Info chips */}
                   <div className="mt-4 space-y-2 sm:mt-8 sm:space-y-3">
                     <InfoChip
                       icon={
@@ -949,7 +988,6 @@ export default function ApplySection() {
                     />
                   </div>
 
-                  {/* Socials */}
                   <div
                     className="mt-4 border-t pt-4 sm:mt-8 sm:pt-6"
                     style={{ borderColor: "rgba(246,243,236,0.12)" }}
@@ -998,6 +1036,14 @@ export default function ApplySection() {
         submitting={submitting}
         onAgree={proceedWithSubmit}
         onCancel={() => setConsentOpen(false)}
+      />
+
+      <UpdateProfilePrompt
+        open={updatePromptOpen}
+        submitting={submitting}
+        onUpdate={handleUpdateProfile}
+        onDiscard={handleDiscard}
+        onCancel={handleCancelPrompt}
       />
 
       {pendingPhoto && (

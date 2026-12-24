@@ -130,7 +130,7 @@ function StatCard({
   return to ? <Link to={to}>{inner}</Link> : inner;
 }
 
-/* ---------- Small stat (secondary row) — now supports `to` ---------- */
+/* ---------- Small stat ---------- */
 function MiniStat({
   label,
   value,
@@ -164,7 +164,10 @@ function MiniStat({
   );
 
   return to ? (
-    <Link to={to} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200 rounded-xl">
+    <Link
+      to={to}
+      className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200"
+    >
       {inner}
     </Link>
   ) : (
@@ -215,6 +218,11 @@ const Icons = {
       <path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6l2.1-2.1" />
     </svg>
   ),
+  Shield: (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  ),
 };
 
 /* ---------- News items ---------- */
@@ -248,6 +256,15 @@ export default function DashboardPage() {
 
   const isCompany = user?.user_type === "COMPANY";
 
+  /* ---------- Staff check (works even if types aren't on `user`) ---------- */
+  const isStaff = Boolean(
+    (user as { is_staff?: boolean } | null)?.is_staff ||
+      (user as { is_superuser?: boolean } | null)?.is_superuser,
+  );
+
+  const adminUrl =
+    import.meta.env.VITE_ADMIN_URL ?? "http://localhost:8000/admin/";
+
   const { data: jobs, loading: jobsLoading } = useData<JobItem[]>(
     endpoints.jobs.list,
   );
@@ -258,7 +275,7 @@ export default function DashboardPage() {
   const { data: requests } = useData<{ id: string }[]>(
     isCompany ? endpoints.billing.requests : "",
   );
-const requestsCount = requests?.length ?? 0;
+  const requestsCount = requests?.length ?? 0;
 
   const profileUrl = isCompany
     ? endpoints.accounts.company
@@ -280,8 +297,6 @@ const requestsCount = requests?.length ?? 0;
 
   const totalApplications = applications?.length ?? 0;
 
-  // NOTE: your model uses "REVIEWING", not "REVIEWED".
-  // Adjusting to match the real choice value.
   const reviewedApplications =
     applications?.filter((a) => a.status === "REVIEWING").length ?? 0;
 
@@ -316,7 +331,7 @@ const requestsCount = requests?.length ?? 0;
     (filledFields / completionFields.length) * 100,
   );
 
-  /* ---------- Recent activity (max 3) ---------- */
+  /* ---------- Recent activity ---------- */
   const recentActivity = isCompany
     ? (jobs ?? []).slice(0, 3)
     : (applications ?? []).slice(0, 3);
@@ -326,34 +341,47 @@ const requestsCount = requests?.length ?? 0;
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       {/* Greeting */}
-     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-  <div>
-    <h1 className="text-3xl font-bold text-ink-800">
-      Welcome back
-    </h1>
-    <p className="mt-1.5 text-sm text-ink-500">{user.email}</p>
-  </div>
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-ink-800">Welcome back</h1>
+          <p className="mt-1.5 text-sm text-ink-500">{user.email}</p>
+        </div>
 
-  {/* Right-side button group — both links live here */}
-  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-    {isCompany && (
-      <Link
-        to="/company/requests?new=1"
-        className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-page"
-      >
-        Request candidates
-      </Link>
-    )}
+        {/* Right-side button group */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {/* ---------- Admin button (staff/superuser only) ---------- */}
+          {isStaff && (
+            <a
+              href={adminUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-ink-50 px-5 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-100"
+            >
+              {Icons.Shield}
+              Admin panel
+              <span aria-hidden="true">↗</span>
+            </a>
+          )}
 
-    <Link
-      to={isCompany ? "/company/jobs/new" : "/jobs"}
-      className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
-    >
-      {isCompany ? "Post a new job" : "Find jobs"}
-      <span aria-hidden="true">→</span>
-    </Link>
-  </div>
-</div>
+          {isCompany && (
+            <Link
+              to="/company/requests?new=1"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-page"
+            >
+              Request candidates
+            </Link>
+          )}
+
+          <Link
+            to={isCompany ? "/company/jobs/new" : "/jobs"}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600"
+          >
+            {isCompany ? "Post a new job" : "Find jobs"}
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
+
       {/* Missing profile banner */}
       {!profileLoading && !profile && (
         <StatusBanner variant="warning" className="mb-6">
@@ -362,9 +390,7 @@ const requestsCount = requests?.length ?? 0;
             : "You haven't created your profile yet — create one to start applying."}{" "}
           <Link
             to={
-              isCompany
-                ? "/company/profile/edit"
-                : "/job-seeker/profile/edit"
+              isCompany ? "/company/profile/edit" : "/job-seeker/profile/edit"
             }
             className="font-semibold underline"
           >
@@ -387,7 +413,7 @@ const requestsCount = requests?.length ?? 0;
             />
             <StatCard
               label="Applicant orders"
-              value={isBusy ? "—" : requestsCount} // count from useData
+              value={isBusy ? "—" : requestsCount}
               hint="Paid requests"
               accent="purple"
               icon={Icons.Users}
@@ -457,7 +483,7 @@ const requestsCount = requests?.length ?? 0;
       </div>
 
       {/* ---------- Secondary stats row ---------- */}
-      <div className="mt-4 grid gap-3 grid-cols-2 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {isCompany ? (
           <>
             <MiniStat
@@ -517,7 +543,7 @@ const requestsCount = requests?.length ?? 0;
 
       {/* ---------- Activity + News ---------- */}
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Recent activity — compact, capped at 3 */}
+        {/* Recent activity */}
         <div className="rounded-2xl border border-line bg-surface p-6">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-ink-800">
@@ -537,9 +563,7 @@ const requestsCount = requests?.length ?? 0;
           ) : recentActivity.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line bg-page/40 p-8 text-center">
               <p className="text-sm text-ink-500">
-                {isCompany
-                  ? "No jobs posted yet."
-                  : "No applications yet."}
+                {isCompany ? "No jobs posted yet." : "No applications yet."}
               </p>
               <Link
                 to={isCompany ? "/company/jobs/new" : "/jobs"}
@@ -594,7 +618,7 @@ const requestsCount = requests?.length ?? 0;
             </ul>
           )}
 
-          {/* Progress footer inside the same card */}
+          {/* Progress footer */}
           {!isBusy && recentActivity.length > 0 && (
             <div className="mt-5 border-t border-line pt-4">
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-ink-500">
@@ -710,7 +734,7 @@ const requestsCount = requests?.length ?? 0;
             )}
           </div>
 
-          {/* News list — compact */}
+          {/* News list */}
           <div className="rounded-2xl border border-line bg-surface p-6">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-ink-800">
