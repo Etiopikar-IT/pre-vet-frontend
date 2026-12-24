@@ -101,7 +101,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
   return (
     <>
       <section className="relative isolate overflow-hidden">
-        {/* Background image */}
+        {/* Background */}
         <img
           src={mainBg}
           alt=""
@@ -109,7 +109,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
           className="absolute inset-0 h-full w-full object-cover"
         />
 
-        {/* Subtle motion layer */}
+        {/* Motion layer */}
         <video
           className="absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity"
           autoPlay
@@ -122,32 +122,32 @@ export default function Hero({ onProcessClick }: HeroProps) {
           <source src={HERO_VIDEO} type="video/mp4" />
         </video>
 
-        {/* Light directional gradient for text contrast only */}
+        {/* Contrast gradients — stronger on mobile for readability */}
         <div
           aria-hidden="true"
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(100deg, rgba(10,20,16,0.78) 0%, rgba(10,20,16,0.45) 38%, rgba(10,20,16,0.08) 68%, rgba(10,20,16,0) 100%)",
+              "linear-gradient(180deg, rgba(10,20,16,0.35) 0%, rgba(10,20,16,0.65) 55%, rgba(10,20,16,0.85) 100%)",
           }}
         />
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-40"
+          className="absolute inset-0 hidden md:block"
           style={{
             background:
-              "linear-gradient(to top, rgba(10,20,16,0.55), transparent)",
+              "linear-gradient(100deg, rgba(10,20,16,0.78) 0%, rgba(10,20,16,0.45) 38%, rgba(10,20,16,0.08) 68%, rgba(10,20,16,0) 100%)",
           }}
         />
 
         {/* CONTENT */}
-        <div className="relative mx-auto flex min-h-[680px] max-w-[1320px] flex-col px-5 pb-10 pt-6 sm:px-10 sm:pb-14 sm:pt-8 lg:min-h-[760px]">
+        <div className="relative mx-auto flex min-h-[600px] max-w-[1320px] flex-col px-4 pb-8 pt-4 sm:min-h-[680px] sm:px-10 sm:pb-14 sm:pt-8 lg:min-h-[760px]">
           {/* NAV */}
-          <nav className="flex items-center justify-between gap-3 py-2 sm:py-4">
+          <nav className="flex items-center justify-between gap-2 py-2 sm:py-4">
             <a
               href="#"
               onClick={(e) => e.preventDefault()}
-              className="text-[15px] font-semibold tracking-tight sm:text-[17px]"
+              className="text-[14px] font-semibold tracking-tight sm:text-[17px]"
               style={{ color: "var(--public-paper)" }}
             >
               {CONFIG.companyName}
@@ -174,9 +174,9 @@ export default function Hero({ onProcessClick }: HeroProps) {
               ))}
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2">
               <div
-                className="flex items-center gap-2 rounded-full px-2 py-1"
+                className="hidden items-center gap-2 rounded-full px-2 py-1 sm:flex"
                 style={{
                   background: "rgba(10,12,10,0.35)",
                   backdropFilter: "blur(8px)",
@@ -198,7 +198,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   )}
                 </span>
                 <span
-                  className="hidden pr-2 text-[12px] font-medium sm:inline"
+                  className="max-w-[120px] truncate pr-2 text-[12px] font-medium"
                   style={{ color: "rgba(246,243,236,0.9)" }}
                 >
                   {slide?.title ?? "Loading…"}
@@ -207,20 +207,20 @@ export default function Hero({ onProcessClick }: HeroProps) {
             </div>
           </nav>
 
-          {/* MAIN GRID */}
-          <div className="mt-auto grid items-end gap-10 pt-10 sm:pt-16 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-8">
+          {/* MAIN */}
+          <div className="mt-auto grid items-end gap-8 pt-8 sm:pt-14 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-8">
             {/* LEFT */}
             <Reveal>
               <div className="max-w-[560px]">
                 <p
-                  className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em]"
+                  className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] sm:mb-3 sm:text-[11px]"
                   style={{ color: "var(--public-gold)" }}
                 >
                   Ethiopia's pre-vetted talent bench
                 </p>
 
                 <h1
-                  className="text-[clamp(30px,6vw,64px)] font-semibold leading-[1.04] tracking-tight"
+                  className="text-[clamp(28px,8vw,64px)] font-semibold leading-[1.05] tracking-tight"
                   style={{
                     color: "var(--public-paper)",
                     textShadow: "0 2px 30px rgba(0,0,0,0.35)",
@@ -234,18 +234,19 @@ export default function Hero({ onProcessClick }: HeroProps) {
                 </h1>
 
                 <p
-                  className="mt-5 max-w-[46ch] text-[14px] leading-relaxed sm:text-[15px]"
+                  className="mt-4 max-w-[46ch] text-[13.5px] leading-relaxed sm:mt-5 sm:text-[15px]"
                   style={{ color: "rgba(246,243,236,0.82)" }}
                 >
                   We vet professionals before the role opens — so you can
                   hire from a ready bench, not a stack of CVs.
                 </p>
 
-                <div className="mt-7 flex flex-wrap items-center gap-3">
+                {/* CTAs — full width on mobile */}
+                <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                   <button
                     type="button"
                     onClick={openApply}
-                    className="group/cta inline-flex items-center gap-2 rounded-full px-6 py-3 text-[13.5px] font-semibold transition-all duration-300 hover:-translate-y-0.5"
+                    className="group/cta inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-[13.5px] font-semibold transition-all duration-300 hover:-translate-y-0.5 sm:w-auto"
                     style={{
                       background: "var(--public-gold)",
                       color: "var(--public-ink)",
@@ -264,7 +265,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   <button
                     type="button"
                     onClick={onProcessClick}
-                    className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-[13.5px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full border px-5 py-3 text-[13.5px] font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10 sm:w-auto"
                     style={{
                       borderColor: "rgba(246,243,236,0.35)",
                       color: "var(--public-paper)",
@@ -274,7 +275,8 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   </button>
                 </div>
 
-                <div className="mt-9 grid max-w-[320px] grid-cols-2 gap-4">
+                {/* Stats */}
+                <div className="mt-7 grid max-w-[320px] grid-cols-2 gap-3 sm:mt-9 sm:gap-4">
                   <Stat
                     label="Companies"
                     value={statsLoading ? null : companies}
@@ -287,20 +289,20 @@ export default function Hero({ onProcessClick }: HeroProps) {
               </div>
             </Reveal>
 
-            {/* RIGHT — partners, prominently */}
+            {/* RIGHT — partners */}
             <Reveal>
-              <div className="flex w-full flex-col items-start gap-6 md:items-end">
-                {/* Watch chip */}
+              <div className="flex w-full flex-col items-start gap-5 sm:gap-6 md:items-end">
+                {/* Watch chip — full width on mobile */}
                 <button
                   type="button"
                   onClick={() => setPromoOpen(true)}
-                  className="group flex items-center gap-3 rounded-xl p-2.5 text-left transition-all duration-300 hover:-translate-y-0.5"
+                  className="group flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-all duration-300 hover:-translate-y-0.5 sm:w-auto"
                   style={{
                     background: "var(--public-paper)",
                     boxShadow: "0 18px 40px -20px rgba(0,0,0,0.6)",
                   }}
                 >
-                  <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-white sm:h-16 sm:w-24">
+                  <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-white sm:h-16 sm:w-24">
                     {profile?.promo_video_poster_url ? (
                       <img
                         src={profile.promo_video_poster_url}
@@ -315,7 +317,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                     )}
                     <span className="absolute inset-0 flex items-center justify-center">
                       <span
-                        className="flex h-7 w-7 items-center justify-center rounded-full shadow-lg"
+                        className="flex h-6 w-6 items-center justify-center rounded-full shadow-lg sm:h-7 sm:w-7"
                         style={{
                           background: "rgba(12,30,24,0.75)",
                           color: "var(--public-paper)",
@@ -332,15 +334,15 @@ export default function Hero({ onProcessClick }: HeroProps) {
                       </span>
                     </span>
                   </span>
-                  <span className="pr-2">
+                  <span className="min-w-0 pr-2">
                     <span
-                      className="block text-[10.5px] font-semibold uppercase tracking-[0.14em]"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-[10.5px]"
                       style={{ color: "var(--public-teal)" }}
                     >
                       Watch
                     </span>
                     <span
-                      className="mt-0.5 block text-[13px] font-semibold leading-tight"
+                      className="mt-0.5 block truncate text-[12.5px] font-semibold leading-tight sm:text-[13px]"
                       style={{ color: "rgba(24,26,22,0.9)" }}
                     >
                       How vetting works
@@ -348,10 +350,10 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   </span>
                 </button>
 
-                {/* Featured partner — large logo */}
-                <div className="flex w-full flex-col items-start gap-2 md:items-end">
+                {/* Featured partner */}
+                <div className="flex w-full flex-col items-start gap-1.5 md:items-end">
                   <p
-                    className="text-[10.5px] font-semibold uppercase tracking-[0.18em]"
+                    className="text-[10px] font-semibold uppercase tracking-[0.18em] sm:text-[10.5px]"
                     style={{ color: "rgba(246,243,236,0.6)" }}
                   >
                     Trusted by
@@ -359,7 +361,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
 
                   {heroLoading ? (
                     <div
-                      className="h-[180px] w-[260px] animate-pulse rounded-2xl sm:h-[240px] sm:w-[340px] md:h-[280px] md:w-[400px]"
+                      className="h-[120px] w-[180px] animate-pulse rounded-xl sm:h-[200px] sm:w-[280px] md:h-[260px] md:w-[360px]"
                       style={{ background: "rgba(246,243,236,0.08)" }}
                       aria-hidden="true"
                     />
@@ -373,7 +375,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                     >
                       {!imgLoaded && (
                         <span
-                          className="absolute h-[180px] w-[260px] animate-pulse rounded-2xl sm:h-[240px] sm:w-[340px] md:h-[280px] md:w-[400px]"
+                          className="absolute h-[120px] w-[180px] animate-pulse rounded-xl sm:h-[200px] sm:w-[280px] md:h-[260px] md:w-[360px]"
                           style={{ background: "rgba(246,243,236,0.08)" }}
                           aria-hidden="true"
                         />
@@ -384,7 +386,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                           src={slide.logo}
                           alt={slide.title}
                           onLoad={() => setImgLoaded(true)}
-                          className={`h-[180px] w-auto max-w-[280px] object-contain drop-shadow-[0_12px_36px_rgba(0,0,0,0.5)] transition-opacity duration-500 sm:h-[240px] sm:max-w-[360px] md:h-[280px] md:max-w-[420px] ${
+                          className={`h-[120px] w-auto max-w-[220px] object-contain drop-shadow-[0_12px_36px_rgba(0,0,0,0.5)] transition-opacity duration-500 sm:h-[200px] sm:max-w-[300px] md:h-[260px] md:max-w-[380px] ${
                             imgLoaded ? "opacity-100" : "opacity-0"
                           }`}
                         />
@@ -394,13 +396,13 @@ export default function Hero({ onProcessClick }: HeroProps) {
 
                   {slide?.title && (
                     <p
-                      className="mt-1 text-[13px] font-semibold"
+                      className="mt-0.5 text-[12px] font-semibold sm:text-[13px]"
                       style={{ color: "var(--public-paper)" }}
                     >
                       {slide.title}
                       {slide.tagline ? (
                         <span
-                          className="ml-2 text-[11px] font-medium uppercase tracking-[0.14em]"
+                          className="ml-2 text-[10px] font-medium uppercase tracking-[0.14em] sm:text-[11px]"
                           style={{ color: "var(--public-gold)" }}
                         >
                           {slide.tagline}
@@ -410,12 +412,12 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   )}
                 </div>
 
-                {/* All partners strip */}
+                {/* Partner strip — horizontal scroll on mobile, wrap on desktop */}
                 {hasSlides && (
                   <div className="w-full">
                     <div className="mb-2 flex items-center justify-between">
                       <p
-                        className="text-[10.5px] font-semibold uppercase tracking-[0.18em]"
+                        className="text-[10px] font-semibold uppercase tracking-[0.18em] sm:text-[10.5px]"
                         style={{ color: "rgba(246,243,236,0.6)" }}
                       >
                         Our partners
@@ -445,7 +447,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                       </button>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 md:justify-end">
+                    <div className="flex gap-2.5 overflow-x-auto pb-1 md:flex-wrap md:justify-end md:overflow-visible md:pb-0">
                       {slides.map((s, i) => (
                         <button
                           key={`${s.title}-${i}`}
@@ -454,8 +456,8 @@ export default function Hero({ onProcessClick }: HeroProps) {
                           aria-label={`Show ${s.title}`}
                           title={s.title}
                           className={`
-                            relative flex h-[64px] w-[64px] items-center justify-center overflow-hidden rounded-xl bg-white
-                            transition-all duration-300 sm:h-[76px] sm:w-[76px]
+                            relative flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white
+                            transition-all duration-300 sm:h-[64px] sm:w-[64px] md:h-[72px] md:w-[72px] md:rounded-xl
                             ${
                               i === safeIndex
                                 ? "scale-105 opacity-100 ring-2 ring-[var(--public-gold)]"
@@ -467,7 +469,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                             <img
                               src={s.logo}
                               alt={s.title}
-                              className="h-full w-full object-contain p-2"
+                              className="h-full w-full object-contain p-1.5 sm:p-2"
                             />
                           ) : (
                             <span
@@ -501,7 +503,7 @@ function Stat({
   return (
     <div>
       <p
-        className="text-[22px] leading-none tabular-nums sm:text-[28px]"
+        className="text-[20px] leading-none tabular-nums sm:text-[26px]"
         style={{
           fontFamily: "'Fraunces', serif",
           fontWeight: 500,
@@ -516,7 +518,7 @@ function Stat({
         )}
       </p>
       <p
-        className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em]"
+        className="mt-1.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] sm:text-[10px]"
         style={{ color: "rgba(246,243,236,0.65)" }}
       >
         {label}
