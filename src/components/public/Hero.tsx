@@ -102,11 +102,11 @@ export default function Hero({ onProcessClick }: HeroProps) {
     <>
       <section className="relative isolate overflow-hidden">
         {/* Background */}
-        <img
+       <img
           src={mainBg}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
         />
 
         {/* Motion layer */}
