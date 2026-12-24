@@ -23,7 +23,7 @@ export default function AuthedNav({ user, onLogout }: AuthedNavProps) {
       : "/job-seeker/profile/edit";
 
   const roleLabel = user.user_type === "COMPANY" ? "Company" : "Job seeker";
-  const displayName = user.email.split("@")[0];
+  const displayName = user.email?.split("@")[0] ?? "User";
 
   return (
     <>

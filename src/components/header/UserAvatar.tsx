@@ -1,12 +1,12 @@
 interface UserAvatarProps {
-  email: string;
+  email?: string | null;
   src?: string | null;
   size?: "sm" | "md";
   className?: string;
 }
 
-function initials(email: string) {
-  const name = email.split("@")[0] ?? "";
+function initials(email?: string | null) {
+  const name = email?.split("@")[0] ?? "User";
   return name.slice(0, 2).toUpperCase();
 }
 
@@ -23,7 +23,7 @@ export default function UserAvatar({
     return (
       <img
         src={src}
-        alt={email}
+        alt={email ?? "User"}
         className={`shrink-0 rounded-full border border-line object-cover ${sizeClass} ${className}`}
       />
     );

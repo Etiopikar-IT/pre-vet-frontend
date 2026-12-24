@@ -6,8 +6,8 @@ interface SidebarFooterProps {
   collapsed?: boolean;
 }
 
-function initials(email: string) {
-  const name = email.split("@")[0] ?? "";
+function initials(email?: string) {
+  const name = email?.split("@")[0] ?? "User";
   return name.slice(0, 2).toUpperCase();
 }
 
