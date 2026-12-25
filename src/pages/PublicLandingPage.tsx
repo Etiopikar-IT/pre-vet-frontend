@@ -13,7 +13,7 @@ import AfterYouJoinSection from "../components/public/AfterYouJoinSection";
 import NoteSection from "../components/public/NoteSection";
 import ApplySection from "../components/public/ApplySection";
 import PublicFooter from "../components/public/PublicFooter";
-import { FAQSection } from "../components/public/faq";
+import  FAQSection  from "../components/public/faq";
 
 export default function PublicLandingPage() {
   useEffect(() => {
@@ -54,7 +54,9 @@ export default function PublicLandingPage() {
       <NoteSection />
       <ApplySection />
 
-      <FAQSection />
+      <FAQSection onProcessClick={function (): void {
+        throw new Error("Function not implemented.");
+      } } />
       <PublicFooter />
       <BackToTop />
     </div>
