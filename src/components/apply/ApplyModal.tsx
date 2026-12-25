@@ -20,6 +20,10 @@ interface TalentPoolResponse {
   exists?: boolean;
 }
 
+interface CheckResponse {
+  exists: boolean;
+}
+
 const TOTAL_STEPS = 5;
 
 export default function ApplyModal() {
@@ -32,7 +36,17 @@ export default function ApplyModal() {
     loading: taxonomyLoading,
   } = useTaxonomy();
 
-  // Existing
+  /* ---------- Entry (email-first) ---------- */
+  const [emailStepOpen, setEmailStepOpen] = useState(true);
+  const [entryEmail, setEntryEmail] = useState("");
+  const [entryError, setEntryError] = useState("");
+  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [confirmedUpdate, setConfirmedUpdate] = useState(false);
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
+
+  const { create: checkEmail } = useCreate<CheckResponse>();
+
+  /* ---------- Full form state ---------- */
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [link, setLink] = useState("");
@@ -40,12 +54,10 @@ export default function ApplyModal() {
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
 
-  // Profile photo
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState("");
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
 
-  // Taxonomy + filters
   const [category, setCategory] = useState("");
   const [sector, setSector] = useState("");
   const [role, setRole] = useState("");
@@ -57,7 +69,6 @@ export default function ApplyModal() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
-  const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
   const [step, setStep] = useState(0);
 
   const {
@@ -67,7 +78,6 @@ export default function ApplyModal() {
     status: submitStatus,
   } = useCreate<TalentPoolResponse>();
 
-  /* ---------- Cascades derived from API ---------- */
   const categorySectors =
     categories.find((c) => c.name === category)?.sectors ?? [];
 
@@ -80,11 +90,10 @@ export default function ApplyModal() {
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ];
-
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
   const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-  /* Profile photo preview — deferred revoke to survive Strict Mode */
+  /* ---------- Photo preview ---------- */
   useEffect(() => {
     if (!profilePhoto) {
       setProfilePhotoPreview("");
@@ -92,20 +101,18 @@ export default function ApplyModal() {
     }
     const url = URL.createObjectURL(profilePhoto);
     setProfilePhotoPreview(url);
-
     return () => {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
   }, [profilePhoto]);
 
-  /* Escape handling */
+  /* ---------- Escape handling ---------- */
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (pendingPhoto) {
-          setPendingPhoto(null);
-        } else if (updatePromptOpen) {
+        if (pendingPhoto) setPendingPhoto(null);
+        else if (updatePromptOpen) {
           if (!submitting) setUpdatePromptOpen(false);
         } else if (consentOpen) {
           if (!submitting) setConsentOpen(false);
@@ -118,9 +125,15 @@ export default function ApplyModal() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, close, consentOpen, submitting, pendingPhoto, updatePromptOpen]);
 
-  /* Reset on close */
+  /* ---------- Reset on close ---------- */
   useEffect(() => {
     if (isOpen) return;
+    setEmailStepOpen(true);
+    setEntryEmail("");
+    setEntryError("");
+    setCheckingEmail(false);
+    setConfirmedUpdate(false);
+    setUpdatePromptOpen(false);
     setFullName("");
     setEmail("");
     setLink("");
@@ -139,13 +152,73 @@ export default function ApplyModal() {
     setErrors({});
     setSubmitted(false);
     setConsentOpen(false);
-    setUpdatePromptOpen(false);
     setStep(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   if (!isOpen) return null;
 
+  /* ============================================================
+     STEP 0 — EMAIL ONLY
+     ============================================================ */
+  const handleCheckEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = entryEmail.trim();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!trimmed) {
+      setEntryError("Enter your email address.");
+      return;
+    }
+    if (!emailPattern.test(trimmed)) {
+      setEntryError("Enter a valid email address.");
+      return;
+    }
+    setEntryError("");
+
+    setCheckingEmail(true);
+    const res = await checkEmail(
+      endpoints.accounts.publicTalentPoolCheck,
+      { email: trimmed },
+    );
+    setCheckingEmail(false);
+
+    if (!res) {
+      setEntryError("Couldn't verify that email. Please try again.");
+      return;
+    }
+
+    // Email is locked in
+    setEmail(trimmed);
+
+    if (res.exists) {
+      // Existing profile → show confirmation
+      setUpdatePromptOpen(true);
+    } else {
+      // New candidate → go straight to the full form
+      setConfirmedUpdate(false);
+      setEmailStepOpen(false);
+    }
+  };
+
+  const handleConfirmUpdate = () => {
+    setConfirmedUpdate(true);
+    setUpdatePromptOpen(false);
+    setEmailStepOpen(false);
+  };
+
+  const handleDiscardUpdate = () => {
+    setUpdatePromptOpen(false);
+    setEmailStepOpen(false);
+    close();
+  };
+
+  const handleCancelUpdatePrompt = () => {
+    // Back to email step — allow them to try another email
+    setUpdatePromptOpen(false);
+  };
+
+  /* ---------- Full form handlers (unchanged) ---------- */
   const handleCvChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     if (!file) {
@@ -170,7 +243,6 @@ export default function ApplyModal() {
   const handleProfilePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     if (!file) return;
-
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
       setErrors((prev) => ({
         ...prev,
@@ -179,7 +251,6 @@ export default function ApplyModal() {
       e.target.value = "";
       return;
     }
-
     if (file.size > MAX_IMAGE_BYTES) {
       setErrors((prev) => ({
         ...prev,
@@ -188,7 +259,6 @@ export default function ApplyModal() {
       e.target.value = "";
       return;
     }
-
     setErrors((prev) => ({ ...prev, profilePhoto: "" }));
     setPendingPhoto(file);
     e.target.value = "";
@@ -198,17 +268,12 @@ export default function ApplyModal() {
     setProfilePhoto(cropped);
     setPendingPhoto(null);
   };
-
-  const handleCropCancel = () => {
-    setPendingPhoto(null);
-  };
+  const handleCropCancel = () => setPendingPhoto(null);
 
   const removeProfilePhoto = () => {
     setProfilePhoto(null);
     setPendingPhoto(null);
-    const input = document.getElementById(
-      "m-profile-photo",
-    ) as HTMLInputElement | null;
+    const input = document.getElementById("m-profile-photo") as HTMLInputElement | null;
     if (input) input.value = "";
   };
 
@@ -266,7 +331,6 @@ export default function ApplyModal() {
     if (!validateStep()) return;
     setStep((s) => Math.min(s + 1, TOTAL_STEPS - 1));
   };
-
   const handleBack = () => setStep((s) => Math.max(s - 1, 0));
 
   const handleSubmit = (e: FormEvent) => {
@@ -275,7 +339,6 @@ export default function ApplyModal() {
     setConsentOpen(true);
   };
 
-  /* ---------- Build the FormData payload (shared by create + update) ---------- */
   const buildPayload = (forUpdate = false): FormData => {
     const formData = new FormData();
     formData.append("full_name", fullName.trim());
@@ -299,41 +362,13 @@ export default function ApplyModal() {
   const proceedWithSubmit = async () => {
     const result = await create(
       endpoints.accounts.publicTalentPool,
-      buildPayload(false),
+      buildPayload(confirmedUpdate),
     );
 
     if (result) {
       setConsentOpen(false);
       setSubmitted(true);
-      return;
     }
-
-    // 409 → profile already exists for this email → ask user
-    if (submitStatus === 409) {
-      setConsentOpen(false);
-      setUpdatePromptOpen(true);
-    }
-  };
-
-  const handleUpdateProfile = async () => {
-    const result = await create(
-      endpoints.accounts.publicTalentPool,
-      buildPayload(true),
-    );
-
-    if (result) {
-      setUpdatePromptOpen(false);
-      setSubmitted(true);
-    }
-  };
-
-  const handleDiscard = () => {
-    setUpdatePromptOpen(false);
-    close();
-  };
-
-  const handleCancelPrompt = () => {
-    setUpdatePromptOpen(false);
   };
 
   const resetAll = () => {
@@ -357,17 +392,12 @@ export default function ApplyModal() {
     setStep(0);
   };
 
-  /* ---------- STYLE-ONLY TOKENS ---------- */
+  /* ---------- Style tokens ---------- */
   const fieldBase =
     "w-full rounded-lg border-0 border-b border-[#d8e9ec]/25 bg-white/[0.03] px-4 py-3 text-[15px] text-[#f4f8f9] outline-none transition placeholder:text-[#7e979c] focus:border-[#f6d9ac] focus:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50";
   const labelClass =
     "block font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[#8ba3a8]";
   const errorClass = "min-h-[14px] text-[11px] text-[#ffb4a8]";
-  const optionRow =
-    "flex h-[56px] cursor-pointer items-center gap-4 rounded-xl px-4 transition-colors duration-150";
-  const optionIdle = "text-[#b9ccd0] hover:bg-white/[0.05]";
-  const optionActive =
-    "bg-[#f6d9ac] text-[#1b2a2f] shadow-[0_6px_20px_rgba(246,217,172,0.18)]";
 
   const noCategories = !taxonomyLoading && categories.length === 0;
 
@@ -387,6 +417,9 @@ export default function ApplyModal() {
     "Add a link or note, then send your profile.",
   ][step];
 
+  /* ============================================================
+     RENDER
+     ============================================================ */
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8"
@@ -394,610 +427,696 @@ export default function ApplyModal() {
       aria-modal="true"
       aria-labelledby="apply-modal-title"
     >
-      {/* Blurred backdrop */}
       <div
         className="absolute inset-0 bg-[#0a1a1f]/30 backdrop-blur-sm"
         onClick={close}
         aria-hidden="true"
       />
 
-      {/* Split card */}
-      <div className="relative z-10 grid h-[min(760px,94vh)] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)] md:grid-cols-[1.05fr_1fr]">
-        {/* Left media */}
-        <div className="relative hidden overflow-hidden md:block">
-          <img
-            src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80"
-            alt="Team collaborating in a modern office"
-            className="block h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a1a1f]/85 via-[#0a1a1f]/15 to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-9 text-[#eef3f4]">
-            <p className="mb-1 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
-              Talent Pool
-            </p>
-            <p className="max-w-[24ch] font-serif text-2xl leading-snug">
-              Great roles start with great people.
-            </p>
-          </div>
-        </div>
-
-        {/* Right panel */}
-        <div className="relative flex flex-col justify-center rounded-r-2xl bg-[#12333c] px-6 py-6 text-[#e8eef0] md:px-10 md:py-8">
+      {/* =========================================================
+          EMAIL-ONLY STEP
+          ========================================================= */}
+      {emailStepOpen ? (
+        <div className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
           <button
             type="button"
             aria-label="Close"
             onClick={close}
-            className="absolute right-5 top-5 grid h-[34px] w-[34px] place-items-center rounded-full bg-[#0a0f12] text-base leading-none text-white transition hover:bg-black"
+            className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-[#0a0f12] text-base leading-none text-white transition hover:bg-black"
           >
             ✕
           </button>
 
-          {/* Progress bar */}
-          {!submitted && (
-            <div className="mb-5 flex items-center gap-2">
-              {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-[4px] flex-1 rounded-full transition-all duration-300 ${
-                    i <= step ? "bg-[#f6d9ac]" : "bg-[#d8e9ec]/20"
-                  }`}
-                />
-              ))}
-            </div>
-          )}
-
-          {submitted ? (
-            <div className="flex flex-col items-start">
-              <p className="mb-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
-                Done
-              </p>
-              <h2
-                id="apply-modal-title"
-                className="mb-3 max-w-[15ch] font-serif text-[clamp(26px,3vw,38px)] font-normal leading-[1.12] text-[#eef3f4]"
-              >
-                You're on our radar.
-              </h2>
-              <p className="mb-7 max-w-[40ch] text-[15px] leading-[1.5] text-[#cfdbde]">
-                Your details were saved and we've emailed your login
-                credentials to{" "}
-                <strong className="text-[#f4f8f9]">{email}</strong>. Log in
-                any time to update your profile.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={close}
-                  className="h-12 rounded-xl bg-[#f6d9ac] px-6 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
-                >
-                  Done
-                </button>
-                <button
-                  type="button"
-                  onClick={resetAll}
-                  className="h-12 rounded-xl border border-[#d8e9ec]/30 px-6 text-sm font-medium text-[#cfdbde] transition hover:bg-white/5"
-                >
-                  Submit another
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="flex min-h-0 flex-1 flex-col"
+          <form
+            onSubmit={handleCheckEmail}
+            className="p-7 text-[#e8eef0] sm:p-9"
+            noValidate
+          >
+            <p className="mb-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
+              Join the talent pool
+            </p>
+            <h2
+              id="apply-modal-title"
+              className="mb-3 max-w-[18ch] font-serif text-[clamp(22px,3vw,30px)] font-normal leading-[1.15] text-[#eef3f4]"
             >
-              <p className="mb-1.5 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
-                Step {step + 1} of {TOTAL_STEPS}
+              Let's start with your email.
+            </h2>
+            <p className="mb-6 max-w-[42ch] text-[13.5px] leading-[1.5] text-[#cfdbde]">
+              We'll check if you already have a profile — if you do, you can
+              update it. Otherwise we'll create a new one.
+            </p>
+
+            <div>
+              <label htmlFor="m-entry-email" className={labelClass}>
+                Email address
+              </label>
+              <input
+                id="m-entry-email"
+                type="email"
+                value={entryEmail}
+                onChange={(e) => setEntryEmail(e.target.value)}
+                autoComplete="email"
+                autoFocus
+                className={`mt-2 ${fieldBase} ${entryError ? "border-red-400" : ""}`}
+                placeholder="you@example.com"
+                disabled={checkingEmail}
+              />
+              <div className={errorClass}>{entryError}</div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={checkingEmail}
+              className="mt-4 h-11 w-full rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97] disabled:opacity-60"
+            >
+              {checkingEmail ? "Checking…" : "Continue"}
+            </button>
+          </form>
+        </div>
+      ) : (
+        /* =========================================================
+           FULL FORM (multi-step) — email locked in
+           ========================================================= */
+        <div className="relative z-10 grid h-[min(760px,94vh)] w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl bg-[#12333c] shadow-[0_30px_80px_rgba(0,0,0,0.45)] md:grid-cols-[1.05fr_1fr]">
+          {/* Left media */}
+          <div className="relative hidden overflow-hidden md:block">
+            <img
+              src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80"
+              alt="Team collaborating in a modern office"
+              className="block h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a1a1f]/85 via-[#0a1a1f]/15 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 p-9 text-[#eef3f4]">
+              <p className="mb-1 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
+                Talent Pool
               </p>
-              <h2
-                id="apply-modal-title"
-                className="mb-1.5 max-w-[16ch] font-serif text-[clamp(24px,2.8vw,34px)] font-normal leading-[1.12] tracking-[-0.01em] text-[#eef3f4]"
+              <p className="max-w-[24ch] font-serif text-2xl leading-snug">
+                Great roles start with great people.
+              </p>
+            </div>
+          </div>
+
+          {/* Right panel */}
+          <div className="relative flex flex-col justify-center rounded-r-2xl bg-[#12333c] px-6 py-6 text-[#e8eef0] md:px-10 md:py-8">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={close}
+              className="absolute right-5 top-5 grid h-[34px] w-[34px] place-items-center rounded-full bg-[#0a0f12] text-base leading-none text-white transition hover:bg-black"
+            >
+              ✕
+            </button>
+
+            {!submitted && (
+              <div className="mb-5 flex items-center gap-2">
+                {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-[4px] flex-1 rounded-full transition-all duration-300 ${
+                      i <= step ? "bg-[#f6d9ac]" : "bg-[#d8e9ec]/20"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+
+            {submitted ? (
+              <div className="flex flex-col items-start">
+                <p className="mb-2 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
+                  Done
+                </p>
+                <h2
+                  id="apply-modal-title"
+                  className="mb-3 max-w-[15ch] font-serif text-[clamp(26px,3vw,38px)] font-normal leading-[1.12] text-[#eef3f4]"
+                >
+                  You're on our radar.
+                </h2>
+                <p className="mb-7 max-w-[40ch] text-[15px] leading-[1.5] text-[#cfdbde]">
+                  {confirmedUpdate
+                    ? `Your profile has been updated. We've emailed a confirmation to ${email}.`
+                    : `Your details were saved and we've emailed your login credentials to ${email}.`}
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="h-12 rounded-xl bg-[#f6d9ac] px-6 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
+                  >
+                    Done
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetAll}
+                    className="h-12 rounded-xl border border-[#d8e9ec]/30 px-6 text-sm font-medium text-[#cfdbde] transition hover:bg-white/5"
+                  >
+                    Submit another
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="flex min-h-0 flex-1 flex-col"
               >
-                {stepHeading}
-              </h2>
-              <p className="mb-4 max-w-[42ch] text-[13.5px] leading-[1.45] text-[#cfdbde]">
-                {stepSub}
-              </p>
+                <p className="mb-1.5 font-sans text-[11px] uppercase tracking-[0.2em] text-[#f6d9ac]">
+                  Step {step + 1} of {TOTAL_STEPS}
+                </p>
+                <h2
+                  id="apply-modal-title"
+                  className="mb-1.5 max-w-[16ch] font-serif text-[clamp(24px,2.8vw,34px)] font-normal leading-[1.12] tracking-[-0.01em] text-[#eef3f4]"
+                >
+                  {stepHeading}
+                </h2>
+                <p className="mb-4 max-w-[42ch] text-[13.5px] leading-[1.45] text-[#cfdbde]">
+                  {stepSub}
+                </p>
 
-              <div className="apply-step-scroll flex min-h-0 flex-1 flex-col justify-start overflow-y-auto pr-1">
-                {step === 0 && (
-                  <div className="flex flex-col gap-4">
-                    <div>
-                      <label htmlFor="m-fullName" className={labelClass}>
-                        Full name
-                      </label>
-                      <input
-                        id="m-fullName"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        autoComplete="name"
-                        className={`mt-2 ${fieldBase} ${errors.fullName ? "border-red-400" : ""}`}
-                      />
-                      <div className={errorClass}>{errors.fullName ?? ""}</div>
-                    </div>
-                    <div>
-                      <label htmlFor="m-email" className={labelClass}>
-                        Email address
-                      </label>
-                      <input
-                        id="m-email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        autoComplete="email"
-                        className={`mt-2 ${fieldBase} ${errors.email ? "border-red-400" : ""}`}
-                      />
-                      <div className={errorClass}>{errors.email ?? ""}</div>
-                    </div>
-                  </div>
-                )}
-
-                {step === 1 && (
-                  <div className="flex flex-col gap-4">
-                    {noCategories && (
-                      <div className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-300">
-                        Categories aren't available yet. Please try again later
-                        or contact us directly.
-                      </div>
-                    )}
-
-                    <div>
-                      <label htmlFor="m-category" className={labelClass}>
-                        Category
-                      </label>
-                      <select
-                        id="m-category"
-                        value={category}
-                        onChange={(e) => {
-                          setCategory(e.target.value);
-                          setSector("");
-                          setRole("");
-                        }}
-                        className={`mt-2 ${fieldBase}`}
-                        disabled={taxonomyLoading || noCategories}
-                      >
-                        <option value="" className="text-[#12333c]">
-                          {taxonomyLoading
-                            ? "Loading categories…"
-                            : noCategories
-                              ? "No categories available"
-                              : "Select a category"}
-                        </option>
-                        {categories.map((c) => (
-                          <option
-                            key={c.name}
-                            value={c.name}
-                            className="text-[#12333c]"
-                          >
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                      <div className={errorClass}>{errors.category ?? ""}</div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="m-sector" className={labelClass}>
-                        Sector
-                      </label>
-                      <select
-                        id="m-sector"
-                        value={sector}
-                        onChange={(e) => {
-                          setSector(e.target.value);
-                          setRole("");
-                        }}
-                        disabled={!category || categorySectors.length === 0}
-                        className={`mt-2 ${fieldBase}`}
-                      >
-                        {!category ? (
-                          <option value="" className="text-[#12333c]">
-                            Select a category first
-                          </option>
-                        ) : categorySectors.length === 0 ? (
-                          <option value="" className="text-[#12333c]">
-                            No sectors in this category yet
-                          </option>
-                        ) : (
-                          <>
-                            <option value="" className="text-[#12333c]">
-                              Select a sector
-                            </option>
-                            {categorySectors.map((s) => (
-                              <option
-                                key={s}
-                                value={s}
-                                className="text-[#12333c]"
-                              >
-                                {s}
-                              </option>
-                            ))}
-                          </>
-                        )}
-                      </select>
-                      <div className={errorClass}>{errors.sector ?? ""}</div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="m-role" className={labelClass}>
-                        Closest role
-                      </label>
-                      <select
-                        id="m-role"
-                        value={role}
-                        onChange={(e) => setRole(e.target.value)}
-                        disabled={!sector || sectorRoles.length === 0}
-                        className={`mt-2 ${fieldBase}`}
-                      >
-                        {!sector ? (
-                          <option value="" className="text-[#12333c]">
-                            Select a sector first
-                          </option>
-                        ) : (
-                          <>
-                            <option value="" className="text-[#12333c]">
-                              {sectorRoles.length === 0
-                                ? "No roles listed for this sector yet"
-                                : "Select the closest role"}
-                            </option>
-                            {sectorRoles.map((r) => (
-                              <option
-                                key={r}
-                                value={r}
-                                className="text-[#12333c]"
-                              >
-                                {r}
-                              </option>
-                            ))}
-                            <option value="Other" className="text-[#12333c]">
-                              Other / not listed
-                            </option>
-                          </>
-                        )}
-                      </select>
-                      <div className={errorClass}>{errors.role ?? ""}</div>
-                    </div>
-                  </div>
-                )}
-
-                {step === 2 && (
-                  <div className="flex flex-col gap-4">
-                    <div>
-                      <label htmlFor="m-experience" className={labelClass}>
-                        Experience level
-                      </label>
-                      <select
-                        id="m-experience"
-                        value={experienceLevel}
-                        onChange={(e) => setExperienceLevel(e.target.value)}
-                        className={`mt-2 ${fieldBase}`}
-                      >
-                        <option value="" className="text-[#12333c]">
-                          Select your level
-                        </option>
-                        {CONFIG.experienceLevels.map((lvl) => (
-                          <option
-                            key={lvl.value}
-                            value={lvl.value}
-                            className="text-[#12333c]"
-                          >
-                            {lvl.label}
-                          </option>
-                        ))}
-                      </select>
-                      <div className={errorClass}>
-                        {errors.experienceLevel ?? ""}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="m-career" className={labelClass}>
-                        Career status{" "}
-                        <span className="normal-case tracking-normal text-[#7e979c]">
-                          (optional)
-                        </span>
-                      </label>
-                      <select
-                        id="m-career"
-                        value={careerStatus}
-                        onChange={(e) => setCareerStatus(e.target.value)}
-                        className={`mt-2 ${fieldBase}`}
-                      >
-                        <option value="" className="text-[#12333c]">
-                          Select your status
-                        </option>
-                        {CONFIG.careerStatuses.map((s) => (
-                          <option
-                            key={s.value}
-                            value={s.value}
-                            className="text-[#12333c]"
-                          >
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="m-location" className={labelClass}>
-                        Location
-                      </label>
-                      <select
-                        id="m-location"
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                        className={`mt-2 ${fieldBase}`}
-                      >
-                        <option value="" className="text-[#12333c]">
-                          Select a location
-                        </option>
-                        {CONFIG.locations.map((l) => (
-                          <option key={l} value={l} className="text-[#12333c]">
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                      <div className={errorClass}>{errors.location ?? ""}</div>
-                    </div>
-
-                    <div>
-                      <span className={labelClass}>
-                        Work mode{" "}
-                        <span className="normal-case tracking-normal text-[#7e979c]">
-                          (optional)
-                        </span>
-                      </span>
-                      <div className="mt-2 flex flex-col gap-2">
-                        {CONFIG.workModes.map((mode) => {
-                          const active = workMode === mode.value;
-                          return (
-                            <button
-                              key={mode.value}
-                              type="button"
-                              onClick={() =>
-                                setWorkMode((prev) =>
-                                  prev === mode.value ? "" : mode.value,
-                                )
-                              }
-                              className={`${optionRow} ${
-                                active ? optionActive : optionIdle
-                              }`}
-                              aria-pressed={active}
-                            >
-                              <span
-                                className={`grid h-[22px] w-[22px] place-items-center rounded-md border ${
-                                  active
-                                    ? "border-[#1b2a2f] bg-[#1b2a2f]"
-                                    : "border-[#d8e9ec]/35"
-                                }`}
-                              >
-                                {active && (
-                                  <span className="text-[11px] font-bold text-[#f6d9ac]">
-                                    ✓
-                                  </span>
-                                )}
-                              </span>
-                              <span className="text-[15px]">{mode.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {step === 3 && (
-                  <div className="flex flex-col gap-3">
-                    <div>
-                      <label className={labelClass}>
-                        Profile photo{" "}
-                        <span className="normal-case tracking-normal text-[#7e979c]">
-                          (optional)
-                        </span>
-                      </label>
-                      <div className="mt-2 flex items-center gap-3 rounded-xl bg-white/[0.03] p-2.5">
-                        <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">
-                          {profilePhotoPreview ? (
-                            <img
-                              src={profilePhotoPreview}
-                              alt="Profile preview"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-lg font-semibold text-[#8ba3a8]">
-                              {fullName.trim()
-                                ? fullName.trim().charAt(0).toUpperCase()
-                                : "?"}
-                            </span>
-                          )}
+                <div className="apply-step-scroll flex min-h-0 flex-1 flex-col justify-start overflow-y-auto pr-1">
+                  {/* ===== STEP 0 — Identity ===== */}
+                  {step === 0 && (
+                    <div className="flex flex-col gap-4">
+                      <div>
+                        <label htmlFor="m-fullName" className={labelClass}>
+                          Full name
+                        </label>
+                        <input
+                          id="m-fullName"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          autoComplete="name"
+                          className={`mt-2 ${fieldBase} ${errors.fullName ? "border-red-400" : ""}`}
+                        />
+                        <div className={errorClass}>
+                          {errors.fullName ?? ""}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                      </div>
+
+                      <div>
+                        <label htmlFor="m-email" className={labelClass}>
+                          Email address
+                          <span className="ml-2 normal-case tracking-normal text-[#7e979c]">
+                            (locked from step 1)
+                          </span>
+                        </label>
+                        <input
+                          id="m-email"
+                          type="email"
+                          value={email}
+                          readOnly
+                          className={`mt-2 ${fieldBase} cursor-not-allowed opacity-70`}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ===== STEP 1 — Category / Sector / Role ===== */}
+                  {step === 1 && (
+                    <div className="flex flex-col gap-4">
+                      {noCategories && (
+                        <div className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-300">
+                          Categories aren't available yet. Please try again
+                          later or contact us directly.
+                        </div>
+                      )}
+
+                      <div>
+                        <label htmlFor="m-category" className={labelClass}>
+                          Category
+                        </label>
+                        <select
+                          id="m-category"
+                          value={category}
+                          onChange={(e) => {
+                            setCategory(e.target.value);
+                            setSector("");
+                            setRole("");
+                          }}
+                          className={`mt-2 ${fieldBase}`}
+                          disabled={taxonomyLoading || noCategories}
+                        >
+                          <option value="" className="text-[#12333c]">
+                            {taxonomyLoading
+                              ? "Loading categories…"
+                              : noCategories
+                                ? "No categories available"
+                                : "Select a category"}
+                          </option>
+                          {categories.map((c) => (
+                            <option
+                              key={c.name}
+                              value={c.name}
+                              className="text-[#12333c]"
+                            >
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                        <div className={errorClass}>
+                          {errors.category ?? ""}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="m-sector" className={labelClass}>
+                          Sector
+                        </label>
+                        <select
+                          id="m-sector"
+                          value={sector}
+                          onChange={(e) => {
+                            setSector(e.target.value);
+                            setRole("");
+                          }}
+                          disabled={!category || categorySectors.length === 0}
+                          className={`mt-2 ${fieldBase}`}
+                        >
+                          {!category ? (
+                            <option value="" className="text-[#12333c]">
+                              Select a category first
+                            </option>
+                          ) : categorySectors.length === 0 ? (
+                            <option value="" className="text-[#12333c]">
+                              No sectors in this category yet
+                            </option>
+                          ) : (
+                            <>
+                              <option value="" className="text-[#12333c]">
+                                Select a sector
+                              </option>
+                              {categorySectors.map((s) => (
+                                <option
+                                  key={s}
+                                  value={s}
+                                  className="text-[#12333c]"
+                                >
+                                  {s}
+                                </option>
+                              ))}
+                            </>
+                          )}
+                        </select>
+                        <div className={errorClass}>
+                          {errors.sector ?? ""}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="m-role" className={labelClass}>
+                          Closest role
+                        </label>
+                        <select
+                          id="m-role"
+                          value={role}
+                          onChange={(e) => setRole(e.target.value)}
+                          disabled={!sector || sectorRoles.length === 0}
+                          className={`mt-2 ${fieldBase}`}
+                        >
+                          {!sector ? (
+                            <option value="" className="text-[#12333c]">
+                              Select a sector first
+                            </option>
+                          ) : (
+                            <>
+                              <option value="" className="text-[#12333c]">
+                                {sectorRoles.length === 0
+                                  ? "No roles listed for this sector yet"
+                                  : "Select the closest role"}
+                              </option>
+                              {sectorRoles.map((r) => (
+                                <option
+                                  key={r}
+                                  value={r}
+                                  className="text-[#12333c]"
+                                >
+                                  {r}
+                                </option>
+                              ))}
+                              <option value="Other" className="text-[#12333c]">
+                                Other / not listed
+                              </option>
+                            </>
+                          )}
+                        </select>
+                        <div className={errorClass}>
+                          {errors.role ?? ""}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ===== STEP 2 — Experience ===== */}
+                  {step === 2 && (
+                    <div className="flex flex-col gap-4">
+                      <div>
+                        <label htmlFor="m-experience" className={labelClass}>
+                          Experience level
+                        </label>
+                        <select
+                          id="m-experience"
+                          value={experienceLevel}
+                          onChange={(e) => setExperienceLevel(e.target.value)}
+                          className={`mt-2 ${fieldBase}`}
+                        >
+                          <option value="" className="text-[#12333c]">
+                            Select your level
+                          </option>
+                          {CONFIG.experienceLevels.map((lvl) => (
+                            <option
+                              key={lvl.value}
+                              value={lvl.value}
+                              className="text-[#12333c]"
+                            >
+                              {lvl.label}
+                            </option>
+                          ))}
+                        </select>
+                        <div className={errorClass}>
+                          {errors.experienceLevel ?? ""}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="m-career" className={labelClass}>
+                          Career status{" "}
+                          <span className="normal-case tracking-normal text-[#7e979c]">
+                            (optional)
+                          </span>
+                        </label>
+                        <select
+                          id="m-career"
+                          value={careerStatus}
+                          onChange={(e) => setCareerStatus(e.target.value)}
+                          className={`mt-2 ${fieldBase}`}
+                        >
+                          <option value="" className="text-[#12333c]">
+                            Select your status
+                          </option>
+                          {CONFIG.careerStatuses.map((s) => (
+                            <option
+                              key={s.value}
+                              value={s.value}
+                              className="text-[#12333c]"
+                            >
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label htmlFor="m-location" className={labelClass}>
+                          Location
+                        </label>
+                        <select
+                          id="m-location"
+                          value={location}
+                          onChange={(e) => setLocation(e.target.value)}
+                          className={`mt-2 ${fieldBase}`}
+                        >
+                          <option value="" className="text-[#12333c]">
+                            Select a location
+                          </option>
+                          {CONFIG.locations.map((l) => (
+                            <option key={l} value={l} className="text-[#12333c]">
+                              {l}
+                            </option>
+                          ))}
+                        </select>
+                        <div className={errorClass}>
+                          {errors.location ?? ""}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className={labelClass}>
+                          Work mode{" "}
+                          <span className="normal-case tracking-normal text-[#7e979c]">
+                            (optional)
+                          </span>
+                        </span>
+                        <div className="mt-2 flex flex-col gap-2">
+                          {CONFIG.workModes.map((mode) => {
+                            const active = workMode === mode.value;
+                            return (
+                              <button
+                                key={mode.value}
+                                type="button"
+                                onClick={() =>
+                                  setWorkMode((prev) =>
+                                    prev === mode.value ? "" : mode.value,
+                                  )
+                                }
+                                className={`flex h-[56px] cursor-pointer items-center gap-4 rounded-xl px-4 transition-colors duration-150 ${
+                                  active
+                                    ? "bg-[#f6d9ac] text-[#1b2a2f] shadow-[0_6px_20px_rgba(246,217,172,0.18)]"
+                                    : "text-[#b9ccd0] hover:bg-white/[0.05]"
+                                }`}
+                                aria-pressed={active}
+                              >
+                                <span
+                                  className={`grid h-[22px] w-[22px] place-items-center rounded-md border ${
+                                    active
+                                      ? "border-[#1b2a2f] bg-[#1b2a2f]"
+                                      : "border-[#d8e9ec]/35"
+                                  }`}
+                                >
+                                  {active && (
+                                    <span className="text-[11px] font-bold text-[#f6d9ac]">
+                                      ✓
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="text-[15px]">
+                                  {mode.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ===== STEP 3 — Extras ===== */}
+                  {step === 3 && (
+                    <div className="flex flex-col gap-3">
+                      <div>
+                        <label className={labelClass}>
+                          Profile photo{" "}
+                          <span className="normal-case tracking-normal text-[#7e979c]">
+                            (optional)
+                          </span>
+                        </label>
+                        <div className="mt-2 flex items-center gap-3 rounded-xl bg-white/[0.03] p-2.5">
+                          <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">
+                            {profilePhotoPreview ? (
+                              <img
+                                src={profilePhotoPreview}
+                                alt="Profile preview"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-lg font-semibold text-[#8ba3a8]">
+                                {fullName.trim()
+                                  ? fullName.trim().charAt(0).toUpperCase()
+                                  : "?"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label
+                              htmlFor="m-profile-photo"
+                              className="cursor-pointer rounded-lg bg-[#f6d9ac] px-3.5 py-1.5 text-xs font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
+                            >
+                              {profilePhoto ? "Change photo" : "Upload photo"}
+                            </label>
+                            {profilePhoto && (
+                              <button
+                                type="button"
+                                onClick={removeProfilePhoto}
+                                className="rounded-lg border border-[#d8e9ec]/30 px-3.5 py-1.5 text-xs font-medium text-[#cfdbde] transition hover:bg-white/5"
+                              >
+                                Remove
+                              </button>
+                            )}
+                            <input
+                              id="m-profile-photo"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={handleProfilePhotoChange}
+                              className="sr-only"
+                            />
+                          </div>
+                        </div>
+                        <div className={`${errorClass} mt-1`}>
+                          {errors.profilePhoto ?? ""}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="m-cv" className={labelClass}>
+                          Upload your CV{" "}
+                          <span className="normal-case tracking-normal text-[#7e979c]">
+                            (optional — PDF, DOC, DOCX, max 5 MB)
+                          </span>
+                        </label>
+                        <div className="mt-2 flex flex-wrap items-center gap-2.5 rounded-xl bg-white/[0.03] p-2.5">
                           <label
-                            htmlFor="m-profile-photo"
-                            className="cursor-pointer rounded-lg bg-[#f6d9ac] px-3.5 py-1.5 text-xs font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
+                            htmlFor="m-cv"
+                            className="cursor-pointer rounded-lg bg-[#f6d9ac] px-3.5 py-1.5 text-xs font-medium text-[#1b2a2f] hover:bg-[#f2cf97]"
                           >
-                            {profilePhoto ? "Change photo" : "Upload photo"}
+                            Choose file
                           </label>
-                          {profilePhoto && (
+                          <input
+                            id="m-cv"
+                            type="file"
+                            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            onChange={handleCvChange}
+                            className="sr-only"
+                          />
+                          <span className="truncate text-[13px] text-[#cfdbde]">
+                            {cvFile
+                              ? `${cvFile.name} (${(
+                                  cvFile.size / 1024
+                                ).toFixed(0)} KB)`
+                              : "No file selected"}
+                          </span>
+                          {cvFile && (
                             <button
                               type="button"
-                              onClick={removeProfilePhoto}
-                              className="rounded-lg border border-[#d8e9ec]/30 px-3.5 py-1.5 text-xs font-medium text-[#cfdbde] transition hover:bg-white/5"
+                              onClick={() => setCvFile(null)}
+                              className="ml-auto text-xs text-[#cfdbde] underline"
                             >
                               Remove
                             </button>
                           )}
-                          <input
-                            id="m-profile-photo"
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={handleProfilePhotoChange}
-                            className="sr-only"
-                          />
+                        </div>
+                        <div className={`${errorClass} mt-1`}>
+                          {errors.cv ?? ""}
                         </div>
                       </div>
-                      <div className={`${errorClass} mt-1`}>
-                        {errors.profilePhoto ?? ""}
-                      </div>
-                    </div>
 
-                    <div>
-                      <label htmlFor="m-cv" className={labelClass}>
-                        Upload your CV{" "}
-                        <span className="normal-case tracking-normal text-[#7e979c]">
-                          (optional — PDF, DOC, DOCX, max 5 MB)
-                        </span>
-                      </label>
-                      <div className="mt-2 flex flex-wrap items-center gap-2.5 rounded-xl bg-white/[0.03] p-2.5">
-                        <label
-                          htmlFor="m-cv"
-                          className="cursor-pointer rounded-lg bg-[#f6d9ac] px-3.5 py-1.5 text-xs font-medium text-[#1b2a2f] hover:bg-[#f2cf97]"
-                        >
-                          Choose file
+                      <div>
+                        <label htmlFor="m-telegram" className={labelClass}>
+                          Telegram{" "}
+                          <span className="normal-case tracking-normal text-[#7e979c]">
+                            (optional)
+                          </span>
                         </label>
                         <input
-                          id="m-cv"
-                          type="file"
-                          accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                          onChange={handleCvChange}
-                          className="sr-only"
+                          id="m-telegram"
+                          type="text"
+                          value={telegram}
+                          onChange={(e) => setTelegram(e.target.value)}
+                          placeholder="@username"
+                          autoComplete="off"
+                          className={`mt-1.5 ${fieldBase} py-2.5`}
                         />
-                        <span className="truncate text-[13px] text-[#cfdbde]">
-                          {cvFile
-                            ? `${cvFile.name} (${(
-                                cvFile.size / 1024
-                              ).toFixed(0)} KB)`
-                            : "No file selected"}
-                        </span>
-                        {cvFile && (
-                          <button
-                            type="button"
-                            onClick={() => setCvFile(null)}
-                            className="ml-auto text-xs text-[#cfdbde] underline"
-                          >
-                            Remove
-                          </button>
-                        )}
                       </div>
-                      <div className={`${errorClass} mt-1`}>
-                        {errors.cv ?? ""}
+
+                      <div>
+                        <label htmlFor="m-message" className={labelClass}>
+                          Anything you'd like us to know{" "}
+                          <span className="normal-case tracking-normal text-[#7e979c]">
+                            (optional)
+                          </span>
+                        </label>
+                        <textarea
+                          id="m-message"
+                          value={message}
+                          onChange={(e) => setMessage(e.target.value)}
+                          placeholder="Current role, notice period, what you're looking for next..."
+                          className={`mt-1.5 min-h-[52px] resize-none ${fieldBase} py-2.5`}
+                        />
                       </div>
                     </div>
+                  )}
 
-                    <div>
-                      <label htmlFor="m-telegram" className={labelClass}>
-                        Telegram{" "}
-                        <span className="normal-case tracking-normal text-[#7e979c]">
-                          (optional)
-                        </span>
-                      </label>
-                      <input
-                        id="m-telegram"
-                        type="text"
-                        value={telegram}
-                        onChange={(e) => setTelegram(e.target.value)}
-                        placeholder="@username"
-                        autoComplete="off"
-                        className={`mt-1.5 ${fieldBase} py-2.5`}
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="m-message" className={labelClass}>
-                        Anything you'd like us to know{" "}
-                        <span className="normal-case tracking-normal text-[#7e979c]">
-                          (optional)
-                        </span>
-                      </label>
-                      <textarea
-                        id="m-message"
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                        placeholder="Current role, notice period, what you're looking for next..."
-                        className={`mt-1.5 min-h-[52px] resize-none ${fieldBase} py-2.5`}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {step === 4 && (
-                  <div className="flex flex-col gap-4">
-                    <div>
-                      <label htmlFor="m-link" className={labelClass}>
-                        LinkedIn or portfolio link{" "}
-                        <span className="normal-case tracking-normal text-[#7e979c]">
-                          (optional)
-                        </span>
-                      </label>
-                      <input
-                        id="m-link"
-                        type="url"
-                        value={link}
-                        onChange={(e) => setLink(e.target.value)}
-                        placeholder="https://"
-                        autoComplete="url"
-                        className={`mt-2 ${fieldBase} ${errors.link ? "border-red-400" : ""}`}
-                      />
-                      <div className={errorClass}>{errors.link ?? ""}</div>
-                    </div>
-
-                    {/* Hide server error when it's the 409 — we're showing the prompt */}
-                    {serverError && submitStatus !== 409 && (
-                      <div className="rounded-xl bg-red-500/15 p-3 text-xs text-red-300">
-                        {serverError}
+                  {/* ===== STEP 4 — Link + confirm ===== */}
+                  {step === 4 && (
+                    <div className="flex flex-col gap-4">
+                      <div>
+                        <label htmlFor="m-link" className={labelClass}>
+                          LinkedIn or portfolio link{" "}
+                          <span className="normal-case tracking-normal text-[#7e979c]">
+                            (optional)
+                          </span>
+                        </label>
+                        <input
+                          id="m-link"
+                          type="url"
+                          value={link}
+                          onChange={(e) => setLink(e.target.value)}
+                          placeholder="https://"
+                          autoComplete="url"
+                          className={`mt-2 ${fieldBase} ${errors.link ? "border-red-400" : ""}`}
+                        />
+                        <div className={errorClass}>{errors.link ?? ""}</div>
                       </div>
-                    )}
 
-                    <p className="max-w-[42ch] text-sm leading-relaxed text-[#8ba3a8]">
-                      By sending your profile you agree to our talent pool
-                      terms. We'll show a short consent dialog before
-                      submitting.
-                    </p>
-                  </div>
-                )}
-              </div>
+                      {serverError && submitStatus !== 409 && (
+                        <div className="rounded-xl bg-red-500/15 p-3 text-xs text-red-300">
+                          {serverError}
+                        </div>
+                      )}
 
-              {/* Footer nav */}
-              <div className="mt-4 flex items-center gap-3">
-                {step > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleBack}
-                    disabled={submitting}
-                    className="h-11 rounded-xl border border-[#d8e9ec]/30 px-5 text-sm font-medium text-[#cfdbde] transition hover:bg-white/5 disabled:opacity-60"
-                  >
-                    Back
-                  </button>
-                )}
+                      <p className="max-w-[42ch] text-sm leading-relaxed text-[#8ba3a8]">
+                        {confirmedUpdate
+                          ? "We'll update your existing profile with this information. Click Send my profile to confirm."
+                          : "By sending your profile you agree to our talent pool terms. We'll show a short consent dialog before submitting."}
+                      </p>
+                    </div>
+                  )}
+                </div>
 
-                {step < TOTAL_STEPS - 1 ? (
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="h-11 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
-                  >
-                    Continue
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={submitting || noCategories}
-                    className="h-11 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97] disabled:opacity-60"
-                    title={
-                      noCategories
-                        ? "Categories are not set up yet"
-                        : undefined
-                    }
-                  >
-                    {submitting ? "Sending..." : "Send my profile"}
-                  </button>
-                )}
-              </div>
-            </form>
-          )}
+                {/* Footer nav */}
+                <div className="mt-4 flex items-center gap-3">
+                  {step > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      disabled={submitting}
+                      className="h-11 rounded-xl border border-[#d8e9ec]/30 px-5 text-sm font-medium text-[#cfdbde] transition hover:bg-white/5 disabled:opacity-60"
+                    >
+                      Back
+                    </button>
+                  )}
+
+                  {step < TOTAL_STEPS - 1 ? (
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      className="h-11 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97]"
+                    >
+                      Continue
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={submitting || noCategories}
+                      className="h-11 flex-1 rounded-xl bg-[#f6d9ac] px-5 text-sm font-medium text-[#1b2a2f] transition hover:bg-[#f2cf97] disabled:opacity-60"
+                      title={
+                        noCategories
+                          ? "Categories are not set up yet"
+                          : undefined
+                      }
+                    >
+                      {submitting
+                        ? "Sending..."
+                        : confirmedUpdate
+                          ? "Update my profile"
+                          : "Send my profile"}
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
+      {/* Existing dialogs */}
       <ConsentDialog
         open={consentOpen}
         submitting={submitting}
@@ -1007,10 +1126,10 @@ export default function ApplyModal() {
 
       <UpdateProfilePrompt
         open={updatePromptOpen}
-        submitting={submitting}
-        onUpdate={handleUpdateProfile}
-        onDiscard={handleDiscard}
-        onCancel={handleCancelPrompt}
+        submitting={checkingEmail}
+        onUpdate={handleConfirmUpdate}
+        onDiscard={handleDiscardUpdate}
+        onCancel={handleCancelUpdatePrompt}
       />
 
       {pendingPhoto && (

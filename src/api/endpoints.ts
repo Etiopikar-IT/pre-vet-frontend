@@ -25,6 +25,8 @@ export const endpoints = {
     faqs: "/accounts/faqs/",
     faqDetail: (id: number | string) => `/accounts/faqs/${id}/`,
     publicStats: "/accounts/public/stats/",
+    publicTalentPoolCheck: "/accounts/public/talent-pool/check/",
+
   },
 
   jobs: {
