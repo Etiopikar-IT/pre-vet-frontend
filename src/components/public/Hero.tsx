@@ -106,7 +106,6 @@ export default function Hero({ onProcessClick }: HeroProps) {
      ============================================================ */
   const desktopCarousel = (
     <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-      {/* Next partner pill */}
       <div
         className="flex w-full items-center gap-2.5 rounded-full px-2.5 py-1.5 pr-3 backdrop-blur-md sm:w-auto sm:gap-4 sm:py-2 sm:pl-4 sm:pr-5"
         style={{ background: "rgba(10,12,10,0.55)" }}
@@ -163,7 +162,6 @@ export default function Hero({ onProcessClick }: HeroProps) {
         </button>
       </div>
 
-      {/* Thumbnails */}
       <div className="mx-auto flex items-center gap-1.5 sm:mx-0 sm:gap-2">
         {slides.map((s, i) => (
           <button
@@ -199,7 +197,6 @@ export default function Hero({ onProcessClick }: HeroProps) {
         ))}
       </div>
 
-      {/* Browse all */}
       <button
         type="button"
         onClick={onProcessClick}
@@ -509,105 +506,54 @@ export default function Hero({ onProcessClick }: HeroProps) {
               {desktopCarousel}
             </div>
           )}
+
+          {/* ==================== MOBILE — FLOATING PARTNER CHIP on hero ==================== */}
+          {hasSlides && slide && (
+            <div className="absolute bottom-3 left-3 z-20 md:hidden">
+              <a
+                href={slide?.website || undefined}
+                target={slide?.website ? "_blank" : undefined}
+                rel={slide?.website ? "noopener noreferrer" : undefined}
+                className="group flex items-center gap-2 rounded-full p-1 pr-3 backdrop-blur-md transition-transform duration-300 hover:-translate-y-0.5"
+                style={{
+                  background: "rgba(10,12,10,0.6)",
+                  border: "1px solid rgba(246,243,236,0.16)",
+                  boxShadow: "0 10px 26px -12px rgba(0,0,0,0.5)",
+                }}
+                aria-label={slide?.title}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
+                  {slide?.logo ? (
+                    <img
+                      key={`chip-${safeIndex}`}
+                      src={slide.logo}
+                      alt=""
+                      className="h-full w-full object-contain p-1"
+                      style={{ animation: "thumbIn 400ms ease-out both" }}
+                    />
+                  ) : (
+                    <span
+                      className="block h-full w-full animate-pulse"
+                      style={{ background: "rgba(24,26,22,0.08)" }}
+                    />
+                  )}
+                </span>
+                <span className="max-w-[110px] truncate text-[11.5px] font-semibold" style={{ color: "#ffffff" }}>
+                  {slide?.title}
+                </span>
+              </a>
+            </div>
+          )}
         </div>
 
         {/* ============================================================
-            MOBILE PARTNER STRIP — borderless editorial below the hero
+            MOBILE PARTNER STRIP — just thumbnails + counter + browse
             ============================================================ */}
         {hasSlides && (
-          <div className="relative mx-auto mt-5 max-w-[1320px] overflow-hidden md:hidden">
-            {/* Soft ambient wash — no card, no border */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 -top-6 h-[140%]"
-              style={{
-                background:
-                  "radial-gradient(ellipse 60% 50% at 30% 0%, rgba(31,74,68,0.06), transparent 70%), radial-gradient(ellipse 50% 40% at 90% 90%, rgba(217,169,78,0.08), transparent 70%)",
-              }}
-            />
-
-            {/* Giant faint partner logo watermark */}
-            {slide?.logo && (
-              <img
-                key={`watermark-${safeIndex}`}
-                src={slide.logo}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-4 top-1/2 h-40 w-40 -translate-y-1/2 object-contain opacity-[0.05]"
-                style={{ animation: "bgFade 700ms ease-out both" }}
-              />
-            )}
-
-            <div className="relative px-2 py-4">
-              {/* Top hairline with centered gold pip */}
-              <div className="flex items-center gap-3">
-                <span
-                  className="h-px flex-1"
-                  style={{ background: "var(--public-line)" }}
-                />
-                <span
-                  className="text-[10px] font-semibold uppercase tracking-[0.24em]"
-                  style={{ color: "var(--public-teal)" }}
-                >
-                  Trusted by
-                </span>
-                <span
-                  className="h-px flex-1"
-                  style={{ background: "var(--public-line)" }}
-                />
-              </div>
-
-              {/* Partner identity — editorial, no card */}
-              <div className="mt-5 flex items-end justify-between gap-4">
-                <div className="min-w-0">
-                  <p
-                    className="text-[22px] leading-[1.05] tracking-tight"
-                    style={{
-                      fontFamily: "'Fraunces', serif",
-                      fontWeight: 500,
-                      color: "var(--public-ink)",
-                    }}
-                  >
-                    {slide?.title}
-                  </p>
-                  {slide?.tagline && (
-                    <p
-                      className="mt-2 max-w-[36ch] text-[12.5px] leading-snug"
-                      style={{ color: "rgba(24,26,22,0.6)" }}
-                    >
-                      {slide.tagline}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveThumb((i) => (i + 1) % slides.length)}
-                  aria-label="Next partner"
-                  className="group flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all duration-300 hover:-translate-y-0.5"
-                  style={{
-                    background: "var(--public-ink)",
-                    color: "var(--public-paper)",
-                    boxShadow: "0 10px 24px -10px rgba(31,74,68,0.55)",
-                  }}
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Thumbnails — plain, no card wrapper */}
-              <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="relative mx-auto mt-3 max-w-[1320px] md:hidden">
+            <div className="px-3 pb-2">
+              {/* Thumbnails row — scrollable, compact */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 {slides.map((s, i) => (
                   <button
                     key={`mob-${s.title}-${i}`}
@@ -617,7 +563,11 @@ export default function Hero({ onProcessClick }: HeroProps) {
                     className={`
                       relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white
                       transition-all duration-300
-                      ${i === safeIndex ? "scale-110 opacity-100" : "opacity-50 hover:opacity-90"}
+                      ${
+                        i === safeIndex
+                          ? "scale-110 opacity-100"
+                          : "opacity-45 hover:opacity-90"
+                      }
                     `}
                     style={{
                       border:
@@ -642,8 +592,8 @@ export default function Hero({ onProcessClick }: HeroProps) {
                 ))}
               </div>
 
-              {/* Bottom hairline row — counter + browse */}
-              <div className="mt-4 flex items-center justify-between">
+              {/* Counter + Browse */}
+              <div className="mt-2 flex items-center justify-between">
                 <p
                   className="text-[10.5px] font-medium uppercase tracking-[0.16em] tabular-nums"
                   style={{ color: "rgba(24,26,22,0.45)" }}
