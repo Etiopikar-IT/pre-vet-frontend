@@ -20,16 +20,26 @@ interface TalentPoolResponse {
   exists?: boolean;
 }
 
-const STEPS = [
-  "Identity",
-  "Sector",
-  "Links & CV",
-  "About you",
-] as const;
+interface CheckResponse {
+  exists: boolean;
+}
+
+const STEPS = ["Identity", "Sector", "Links & CV", "About you"] as const;
 
 export default function ApplySection() {
   const { sectors, loading: taxonomyLoading } = useTaxonomy();
 
+  /* ---------- Email-first entry ---------- */
+  const [emailStepOpen, setEmailStepOpen] = useState(true);
+  const [entryEmail, setEntryEmail] = useState("");
+  const [entryError, setEntryError] = useState("");
+  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [confirmedUpdate, setConfirmedUpdate] = useState(false);
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
+
+  const { create: checkEmail } = useCreate<CheckResponse>();
+
+  /* ---------- Full form state ---------- */
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [sector, setSector] = useState("");
@@ -46,7 +56,6 @@ export default function ApplySection() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
-  const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -58,8 +67,7 @@ export default function ApplySection() {
     reset: resetCreate,
   } = useCreate<TalentPoolResponse>();
 
-  const sectorRoles =
-    sectors.find((s) => s.name === sector)?.roles ?? [];
+  const sectorRoles = sectors.find((s) => s.name === sector)?.roles ?? [];
   const noSectors = !taxonomyLoading && sectors.length === 0;
 
   const MAX_CV_BYTES = 5 * 1024 * 1024;
@@ -167,7 +175,6 @@ export default function ApplySection() {
     return Object.keys(next).length === 0;
   };
 
-  /* ---------- Per-step validation ---------- */
   const validateStep = (): boolean => {
     const next: Record<string, string> = {};
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -205,7 +212,7 @@ export default function ApplySection() {
     setConsentOpen(true);
   };
 
-  /* ---------- Build the FormData payload ---------- */
+  /* ---------- Payload builder ---------- */
   const buildPayload = (forUpdate = false): FormData => {
     const formData = new FormData();
     formData.append("full_name", fullName.trim());
@@ -224,7 +231,7 @@ export default function ApplySection() {
   const proceedWithSubmit = async () => {
     const result = await create(
       endpoints.accounts.publicTalentPool,
-      buildPayload(false),
+      buildPayload(confirmedUpdate),
     );
 
     if (result) {
@@ -233,8 +240,8 @@ export default function ApplySection() {
       return;
     }
 
-    // 409 → profile already exists for this email → ask user
-    if (submitStatus === 409) {
+    // Safety net — profile created between check and submit
+    if (submitStatus === 409 && !confirmedUpdate) {
       setConsentOpen(false);
       setUpdatePromptOpen(true);
     }
@@ -254,11 +261,17 @@ export default function ApplySection() {
 
   const handleDiscard = () => {
     setUpdatePromptOpen(false);
+    // Back to email step
+    setEntryEmail("");
+    setEmailStepOpen(true);
+    setConfirmedUpdate(false);
     resetCreate();
   };
 
   const handleCancelPrompt = () => {
     setUpdatePromptOpen(false);
+    // Back to email step — let them try another email
+    setEmailStepOpen(true);
   };
 
   const handleReset = () => {
@@ -266,6 +279,10 @@ export default function ApplySection() {
     setProfilePhoto(null);
     setPendingPhoto(null);
     setStep(0);
+    setEmailStepOpen(true);
+    setEntryEmail("");
+    setEmail("");
+    setConfirmedUpdate(false);
     resetCreate();
   };
 
@@ -275,6 +292,55 @@ export default function ApplySection() {
 
   const isLast = step === STEPS.length - 1;
 
+  /* ============================================================
+     EMAIL CHECK SUBMIT
+     ============================================================ */
+  const handleCheckEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = entryEmail.trim();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!trimmed) {
+      setEntryError("Enter your email address.");
+      return;
+    }
+    if (!emailPattern.test(trimmed)) {
+      setEntryError("Enter a valid email address.");
+      return;
+    }
+    setEntryError("");
+
+    setCheckingEmail(true);
+    const res = await checkEmail(
+      endpoints.accounts.publicTalentPoolCheck,
+      { email: trimmed },
+    );
+    setCheckingEmail(false);
+
+    if (!res) {
+      setEntryError("Couldn't verify that email. Please try again.");
+      return;
+    }
+
+    setEmail(trimmed);
+
+    if (res.exists) {
+      setUpdatePromptOpen(true);
+    } else {
+      setConfirmedUpdate(false);
+      setEmailStepOpen(false);
+    }
+  };
+
+  const handleConfirmUpdate = () => {
+    setConfirmedUpdate(true);
+    setUpdatePromptOpen(false);
+    setEmailStepOpen(false);
+  };
+
+  /* ============================================================
+     RENDER
+     ============================================================ */
   return (
     <section
       id="apply"
@@ -328,8 +394,106 @@ export default function ApplySection() {
 
         {submitted ? (
           <SuccessCard email={email} onReset={handleReset} />
+        ) : emailStepOpen ? (
+          /* =====================================================
+             EMAIL-ONLY STEP
+             ===================================================== */
+          <Reveal>
+            <div
+              className="mx-auto max-w-md rounded-2xl p-6 sm:rounded-3xl sm:p-10"
+              style={{
+                background: "var(--public-paper-raised)",
+                boxShadow: "0 24px 70px -32px rgba(31,74,68,0.5)",
+                border: "1px solid var(--public-line)",
+              }}
+            >
+              <p
+                className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.2em]"
+                style={{ color: "var(--public-teal)" }}
+              >
+                Step 0 · Email
+              </p>
+              <h3
+                className="mb-2 text-[20px] leading-tight sm:text-[24px]"
+                style={{ fontFamily: "'Fraunces', serif", fontWeight: 500 }}
+              >
+                Let's start with your email.
+              </h3>
+              <p
+                className="mb-6 max-w-[42ch] text-[13px] leading-relaxed"
+                style={{ color: "rgba(24,26,22,0.65)" }}
+              >
+                We'll check if you already have a profile — if you do, you
+                can update it. Otherwise we'll create a new one.
+              </p>
+
+              <form onSubmit={handleCheckEmail} noValidate className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="entry-email"
+                    className={labelClass}
+                    style={{ color: "rgba(24,26,22,0.85)" }}
+                  >
+                    Email address
+                  </label>
+                  <input
+                    id="entry-email"
+                    type="email"
+                    value={entryEmail}
+                    onChange={(e) => setEntryEmail(e.target.value)}
+                    autoComplete="email"
+                    autoFocus
+                    placeholder="you@example.com"
+                    disabled={checkingEmail}
+                    className="mt-2 w-full rounded-full border px-3.5 py-2.5 text-[13.5px] outline-none transition-all duration-200 placeholder:text-[rgba(24,26,22,0.35)] focus:border-[var(--public-teal)] focus:ring-[3px] focus:ring-[rgba(31,74,68,0.14)] disabled:opacity-60 sm:px-4 sm:py-3 sm:text-[14px]"
+                    style={{
+                      background: "var(--public-paper)",
+                      color: "var(--public-ink)",
+                      borderColor: entryError
+                        ? "var(--public-error)"
+                        : "rgba(24,26,22,0.2)",
+                    }}
+                  />
+                  <div className={errorClass}>{entryError}</div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={checkingEmail}
+                  className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-2.5 text-[13.5px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 sm:px-8 sm:py-3 sm:text-[14px]"
+                  style={{
+                    background: "var(--public-teal)",
+                    boxShadow: "0 12px 28px -12px rgba(31,74,68,0.6)",
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                  />
+                  <span className="relative inline-flex items-center gap-2">
+                    {checkingEmail ? (
+                      <>
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                        Checking…
+                      </>
+                    ) : (
+                      <>
+                        Continue
+                        <span
+                          aria-hidden="true"
+                          className="transition-transform duration-300 group-hover:translate-x-1"
+                        >
+                          →
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </form>
+            </div>
+          </Reveal>
         ) : (
-          /* SPLIT CARD */
+          /* SPLIT CARD — 4-step form */
           <Reveal>
             <div
               className="grid overflow-hidden rounded-2xl sm:rounded-3xl md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
@@ -345,14 +509,17 @@ export default function ApplySection() {
                   className="text-[18px] leading-tight sm:text-[22px]"
                   style={{ fontFamily: "'Fraunces', serif", fontWeight: 500 }}
                 >
-                  Send us your profile
+                  {confirmedUpdate
+                    ? "Update your profile"
+                    : "Send us your profile"}
                 </h3>
                 <p
                   className="mt-1.5 max-w-[52ch] text-[12.5px] leading-relaxed sm:mt-2 sm:text-[13.5px]"
                   style={{ color: "rgba(24,26,22,0.6)" }}
                 >
-                  Do you have a role in mind, or just want to be considered
-                  when something opens? Feel free to tell us — we're here.
+                  {confirmedUpdate
+                    ? "We'll update your existing profile with the new information below."
+                    : "Do you have a role in mind, or just want to be considered when something opens? Feel free to tell us — we're here."}
                 </p>
 
                 {/* Step progress */}
@@ -405,16 +572,35 @@ export default function ApplySection() {
                         autoComplete="name"
                         placeholder="Enter your full name"
                       />
-                      <PillField
-                        label="Email address"
-                        id="email"
-                        type="email"
-                        value={email}
-                        onChange={setEmail}
-                        error={errors.email}
-                        autoComplete="email"
-                        placeholder="you@example.com"
-                      />
+
+                      {/* Email — locked from step 0 */}
+                      <div className="flex flex-col gap-1.5 sm:gap-2">
+                        <label
+                          htmlFor="email"
+                          className={labelClass}
+                          style={{ color: "rgba(24,26,22,0.85)" }}
+                        >
+                          Email address{" "}
+                          <span
+                            className="font-normal"
+                            style={{ color: "rgba(24,26,22,0.45)" }}
+                          >
+                            (locked from step 0)
+                          </span>
+                        </label>
+                        <input
+                          id="email"
+                          type="email"
+                          value={email}
+                          readOnly
+                          className="w-full cursor-not-allowed rounded-full border px-3.5 py-2.5 text-[13.5px] opacity-70 outline-none sm:px-4 sm:py-3 sm:text-[14px]"
+                          style={{
+                            background: "var(--public-paper)",
+                            color: "var(--public-ink)",
+                            borderColor: "rgba(24,26,22,0.2)",
+                          }}
+                        />
+                      </div>
                     </div>
                   )}
 
@@ -430,8 +616,8 @@ export default function ApplySection() {
                             color: "rgb(146,64,14)",
                           }}
                         >
-                          Sectors aren't available yet. Please try again
-                          later, or contact us directly to apply.
+                          Sectors aren't available yet. Please try again later,
+                          or contact us directly to apply.
                         </div>
                       )}
 
@@ -458,8 +644,7 @@ export default function ApplySection() {
                             borderColor: errors.sector
                               ? "var(--public-error)"
                               : "rgba(24,26,22,0.2)",
-                            opacity:
-                              taxonomyLoading || noSectors ? 0.6 : 1,
+                            opacity: taxonomyLoading || noSectors ? 0.6 : 1,
                           }}
                         >
                           <option value="">
@@ -523,9 +708,7 @@ export default function ApplySection() {
                             </>
                           )}
                         </select>
-                        <div className={errorClass}>
-                          {errors.role ?? ""}
-                        </div>
+                        <div className={errorClass}>{errors.role ?? ""}</div>
                       </div>
                     </div>
                   )}
@@ -788,7 +971,7 @@ export default function ApplySection() {
                     </div>
                   )}
 
-                  {/* Server error — hide raw message when 409 (prompt will open instead) */}
+                  {/* Server error — hide raw message when 409 */}
                   {serverError && submitStatus !== 409 && (
                     <div
                       className="mt-4 rounded-xl border p-3 text-[12.5px] sm:mt-5 sm:text-[13px]"
@@ -827,8 +1010,7 @@ export default function ApplySection() {
                         className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-2.5 text-[13.5px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 sm:px-8 sm:py-3 sm:text-[14px]"
                         style={{
                           background: "var(--public-teal)",
-                          boxShadow:
-                            "0 12px 28px -12px rgba(31,74,68,0.6)",
+                          boxShadow: "0 12px 28px -12px rgba(31,74,68,0.6)",
                         }}
                       >
                         <span
@@ -852,13 +1034,10 @@ export default function ApplySection() {
                         className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-2.5 text-[13.5px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 sm:px-8 sm:py-3 sm:text-[14px]"
                         style={{
                           background: "var(--public-teal)",
-                          boxShadow:
-                            "0 12px 28px -12px rgba(31,74,68,0.6)",
+                          boxShadow: "0 12px 28px -12px rgba(31,74,68,0.6)",
                         }}
                         title={
-                          noSectors
-                            ? "Sectors are not set up yet"
-                            : undefined
+                          noSectors ? "Sectors are not set up yet" : undefined
                         }
                       >
                         <span
@@ -873,7 +1052,9 @@ export default function ApplySection() {
                             </>
                           ) : (
                             <>
-                              Send my profile
+                              {confirmedUpdate
+                                ? "Update my profile"
+                                : "Send my profile"}
                               <span
                                 aria-hidden="true"
                                 className="transition-transform duration-300 group-hover:translate-x-1"
@@ -920,9 +1101,8 @@ export default function ApplySection() {
                     className="mt-1.5 text-[12px] leading-relaxed sm:mt-2 sm:text-[13px]"
                     style={{ color: "rgba(246,243,236,0.65)" }}
                   >
-                    Questions about vetting, timelines, or whether your
-                    profile is a fit? Reach out — the Our team
-                    reads every message.
+                    Questions about vetting, timelines, or whether your profile
+                    is a fit? Reach out — the Our team reads every message.
                   </p>
 
                   <div className="mt-4 space-y-2 sm:mt-8 sm:space-y-3">
@@ -1040,8 +1220,12 @@ export default function ApplySection() {
 
       <UpdateProfilePrompt
         open={updatePromptOpen}
-        submitting={submitting}
-        onUpdate={handleUpdateProfile}
+        submitting={checkingEmail || submitting}
+        onUpdate={
+          // If the prompt is triggered from the email check (emailStepOpen is true),
+          // confirm we're updating. If from the 409 safety net, call handleUpdateProfile.
+          emailStepOpen ? handleConfirmUpdate : handleUpdateProfile
+        }
         onDiscard={handleDiscard}
         onCancel={handleCancelPrompt}
       />
@@ -1177,7 +1361,13 @@ function SocialIcon({ name }: { name: string }) {
       );
     case "instagram":
       return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={common}>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className={common}
+        >
           <rect x="3" y="3" width="18" height="18" rx="5" />
           <circle cx="12" cy="12" r="4" />
           <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
