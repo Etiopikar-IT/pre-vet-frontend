@@ -29,6 +29,7 @@ const TOTAL_STEPS = 5;
 export default function ApplyModal() {
   const { isOpen, close } = useApplyModal();
 
+  /* ---------- Dynamic taxonomy (API only) ---------- */
   const {
     categories,
     sectors,
@@ -60,20 +61,11 @@ export default function ApplyModal() {
   const [category, setCategory] = useState("");
   const [sector, setSector] = useState("");
   const [role, setRole] = useState("");
+  const [customRole, setCustomRole] = useState("");
   const [careerStatus, setCareerStatus] = useState("");
   const [experienceLevel, setExperienceLevel] = useState("");
   const [location, setLocation] = useState("");
-
-  /* ---------- Work mode — MULTI-SELECT ---------- */
-  const [workModes, setWorkModes] = useState<string[]>([]);
-
-  const toggleWorkMode = (value: string) => {
-    setWorkModes((prev) =>
-      prev.includes(value)
-        ? prev.filter((v) => v !== value)
-        : [...prev, value],
-    );
-  };
+  const [workMode, setWorkMode] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -115,6 +107,13 @@ export default function ApplyModal() {
     };
   }, [profilePhoto]);
 
+  /* ---------- Auto-select "Other" when sector has no roles ---------- */
+  useEffect(() => {
+    if (sector && sectorRoles.length === 0 && role !== "Other") {
+      setRole("Other");
+    }
+  }, [sector, sectorRoles.length, role]);
+
   /* ---------- Escape handling ---------- */
   useEffect(() => {
     if (!isOpen) return;
@@ -154,10 +153,11 @@ export default function ApplyModal() {
     setCategory("");
     setSector("");
     setRole("");
+    setCustomRole("");
     setCareerStatus("");
     setExperienceLevel("");
     setLocation("");
-    setWorkModes([]); // ← reset multi-select
+    setWorkMode("");
     setErrors({});
     setSubmitted(false);
     setConsentOpen(false);
@@ -197,11 +197,14 @@ export default function ApplyModal() {
       return;
     }
 
+    // Email is locked in
     setEmail(trimmed);
 
     if (res.exists) {
+      // Existing profile → show confirmation
       setUpdatePromptOpen(true);
     } else {
+      // New candidate → go straight to the full form
       setConfirmedUpdate(false);
       setEmailStepOpen(false);
     }
@@ -220,6 +223,7 @@ export default function ApplyModal() {
   };
 
   const handleCancelUpdatePrompt = () => {
+    // Back to email step — allow them to try another email
     setUpdatePromptOpen(false);
   };
 
@@ -294,6 +298,8 @@ export default function ApplyModal() {
     if (!category) next.category = "Choose a category.";
     if (!sector) next.sector = "Choose a sector.";
     if (!role) next.role = "Choose the closest role.";
+    if (role === "Other" && !customRole.trim())
+      next.role = "Type the role you have in mind.";
     if (!experienceLevel) next.experienceLevel = "Pick your level.";
     if (!location) next.location = "Choose a location.";
     if (link && !/^https?:\/\/.+/.test(link))
@@ -318,6 +324,8 @@ export default function ApplyModal() {
       if (!category) next.category = "Choose a category.";
       if (!sector) next.sector = "Choose a sector.";
       if (!role) next.role = "Choose the closest role.";
+      if (role === "Other" && !customRole.trim())
+        next.role = "Type the role you have in mind.";
     }
     if (step === 2) {
       if (!experienceLevel) next.experienceLevel = "Pick your level.";
@@ -350,14 +358,13 @@ export default function ApplyModal() {
     formData.append("email", email.trim());
     formData.append("category", category);
     formData.append("sector", sector);
-    formData.append("role", role);
+    // Use custom role when "Other" is picked
+    const finalRole = role === "Other" ? customRole.trim() : role;
+    formData.append("role", finalRole);
     formData.append("career_status", careerStatus);
     formData.append("experience_level", experienceLevel);
     formData.append("location", location);
-    // Multi-select work mode — comma-separated
-    if (workModes.length > 0) {
-      formData.append("work_mode", workModes.join(","));
-    }
+    if (workMode) formData.append("work_mode", workMode);
     if (telegram) formData.append("telegram", telegram.trim());
     if (link) formData.append("link", link.trim());
     if (message) formData.append("message", message.trim());
@@ -392,10 +399,11 @@ export default function ApplyModal() {
     setCategory("");
     setSector("");
     setRole("");
+    setCustomRole("");
     setCareerStatus("");
     setExperienceLevel("");
     setLocation("");
-    setWorkModes([]);
+    setWorkMode("");
     setErrors({});
     setStep(0);
   };
@@ -659,6 +667,7 @@ export default function ApplyModal() {
                             setCategory(e.target.value);
                             setSector("");
                             setRole("");
+                            setCustomRole("");
                           }}
                           className={`mt-2 ${fieldBase}`}
                           disabled={taxonomyLoading || noCategories}
@@ -695,6 +704,7 @@ export default function ApplyModal() {
                           onChange={(e) => {
                             setSector(e.target.value);
                             setRole("");
+                            setCustomRole("");
                           }}
                           disabled={!category || categorySectors.length === 0}
                           className={`mt-2 ${fieldBase}`}
@@ -736,7 +746,12 @@ export default function ApplyModal() {
                         <select
                           id="m-role"
                           value={role}
-                          onChange={(e) => setRole(e.target.value)}
+                          onChange={(e) => {
+                            setRole(e.target.value);
+                            if (e.target.value !== "Other") {
+                              setCustomRole("");
+                            }
+                          }}
                           disabled={!sector || sectorRoles.length === 0}
                           className={`mt-2 ${fieldBase}`}
                         >
@@ -766,6 +781,24 @@ export default function ApplyModal() {
                             </>
                           )}
                         </select>
+
+                        {/* Custom role input — appears when "Other" is picked */}
+                        {role === "Other" && (
+                          <div className="mt-3">
+                            <input
+                              id="m-role-custom"
+                              type="text"
+                              value={customRole}
+                              onChange={(e) => setCustomRole(e.target.value)}
+                              placeholder="Type your role — e.g. DevOps Engineer"
+                              autoComplete="off"
+                              autoFocus
+                              maxLength={200}
+                              className={`${fieldBase} ${errors.role ? "border-red-400" : ""}`}
+                            />
+                          </div>
+                        )}
+
                         <div className={errorClass}>
                           {errors.role ?? ""}
                         </div>
@@ -856,22 +889,25 @@ export default function ApplyModal() {
                         </div>
                       </div>
 
-                      {/* ===== WORK MODE — MULTI-SELECT ===== */}
                       <div>
                         <span className={labelClass}>
                           Work mode{" "}
                           <span className="normal-case tracking-normal text-[#7e979c]">
-                            (select all that apply)
+                            (optional)
                           </span>
                         </span>
                         <div className="mt-2 flex flex-col gap-2">
                           {CONFIG.workModes.map((mode) => {
-                            const active = workModes.includes(mode.value);
+                            const active = workMode === mode.value;
                             return (
                               <button
                                 key={mode.value}
                                 type="button"
-                                onClick={() => toggleWorkMode(mode.value)}
+                                onClick={() =>
+                                  setWorkMode((prev) =>
+                                    prev === mode.value ? "" : mode.value,
+                                  )
+                                }
                                 className={`flex h-[56px] cursor-pointer items-center gap-4 rounded-xl px-4 transition-colors duration-150 ${
                                   active
                                     ? "bg-[#f6d9ac] text-[#1b2a2f] shadow-[0_6px_20px_rgba(246,217,172,0.18)]"
@@ -899,19 +935,6 @@ export default function ApplyModal() {
                             );
                           })}
                         </div>
-                        {workModes.length > 0 && (
-                          <p className="mt-2 text-[11px] text-[#8ba3a8]">
-                            Selected:{" "}
-                            {workModes
-                              .map(
-                                (v) =>
-                                  CONFIG.workModes.find(
-                                    (m) => m.value === v,
-                                  )?.label ?? v,
-                              )
-                              .join(", ")}
-                          </p>
-                        )}
                       </div>
                     </div>
                   )}
