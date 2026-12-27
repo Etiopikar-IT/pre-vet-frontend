@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import Reveal from "./Reveal";
 import { useApplyModal } from "../apply/ApplyModalContext";
-import  phonephoto from "../../../src/assets/phone_photo_enhanced2.png"
+import  phonephoto from "../../../src/assets/company_face.png"
 
 export default function OverviewSection() {
   const { open: openApply } = useApplyModal();
