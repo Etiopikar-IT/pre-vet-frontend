@@ -350,6 +350,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   style={{
                     fontFamily: "'Fraunces', serif",
                     // color: "rgba(24,26,22,0.72)",
+                    color: "rgba(255, 255, 255, 0.5)",
                   }}
                 >
                   We check.
