@@ -350,21 +350,22 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   style={{
                     fontFamily: "'Fraunces', serif",
                     // color: "rgba(24,26,22,0.72)",
-                    color: "rgba(255, 255, 255, 0.5)",
+                    color: "rgba(255, 255, 255, 0.9)",
                   }}
                 >
                   We check.
                 </span>
                 <span
                   className="mt-1 block text-[clamp(28px,6vw,76px)] font-extrabold uppercase tracking-tight"
-                  style={{ color: "rgba(24,26,22,0.9)" }}
-                >
+                  // style={{ color: "rgba(24,26,22,0.9)" }}
+                  style={{ color: "rgba(255, 255, 255, 0.9)"}}
+
+>
                   you
                   <span
                     className="relative ml-1 inline-block"
                     style={{ 
-                      // color: "var(--public-teal)" 
-                      color: "rgba(255, 255, 255, 0.5)",
+                      color: "var(--public-teal)" 
                     }}
                   >
                     hire.
