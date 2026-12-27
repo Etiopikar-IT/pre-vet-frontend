@@ -362,7 +362,10 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   you
                   <span
                     className="relative ml-1 inline-block"
-                    style={{ color: "var(--public-teal)" }}
+                    style={{ 
+                      // color: "var(--public-teal)" 
+                      color: "rgba(255, 255, 255, 0.5)",
+                    }}
                   >
                     hire.
                     <span
