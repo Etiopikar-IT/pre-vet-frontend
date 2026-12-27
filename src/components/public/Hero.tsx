@@ -349,7 +349,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   className="block text-[clamp(24px,5.2vw,62px)] font-light tracking-tight"
                   style={{
                     fontFamily: "'Fraunces', serif",
-                    color: "rgba(24,26,22,0.72)",
+                    // color: "rgba(24,26,22,0.72)",
                   }}
                 >
                   We check.
