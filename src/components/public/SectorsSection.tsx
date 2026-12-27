@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useTaxonomy } from "../../hooks/useTaxonomy";
 
@@ -8,6 +8,36 @@ export default function SectorsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+
+  /* ---------- Filter state ---------- */
+  const [query, setQuery] = useState("");
+  const [roleCountFilter, setRoleCountFilter] = useState<"all" | "small" | "large">("all");
+
+  /* ---------- Filtered list ---------- */
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+
+    return sectors.filter((s) => {
+      // Role count filter
+      if (roleCountFilter === "small") {
+        if (s.roles.length > 3) return false;
+      } else if (roleCountFilter === "large") {
+        if (s.roles.length < 4) return false;
+      }
+
+      // Search — match name, role names
+      if (!q) return true;
+      if (s.name.toLowerCase().includes(q)) return true;
+      return s.roles.some((r) => r.toLowerCase().includes(q));
+    });
+  }, [sectors, query, roleCountFilter]);
+
+  const hasActiveFilters = query.trim() !== "" || roleCountFilter !== "all";
+
+  const clearFilters = () => {
+    setQuery("");
+    setRoleCountFilter("all");
+  };
 
   /* ---------- Scroll state detection ---------- */
   const updateScrollState = () => {
@@ -44,7 +74,7 @@ export default function SectorsSection() {
       el.removeEventListener("scroll", updateScrollState);
       window.removeEventListener("resize", updateScrollState);
     };
-  }, [sectors]);
+  }, [filtered]);
 
   /* ---------- Scroll helpers ---------- */
   const scrollByCard = (dir: -1 | 1) => {
@@ -65,14 +95,17 @@ export default function SectorsSection() {
     el.scrollTo({ left: target, behavior: "smooth" });
   };
 
-  /* ---------- Center the middle card on mount ---------- */
+  /* ---------- Re-center when the filtered list changes ---------- */
   useEffect(() => {
-    if (!loading && sectors.length > 0 && scrollerRef.current) {
-      const centerIdx = Math.floor(sectors.length / 2);
+    if (loading || filtered.length === 0) return;
+    // Small timeout so layout settles before scroll
+    const t = setTimeout(() => {
+      const centerIdx = Math.floor(filtered.length / 2);
       scrollToIndex(centerIdx);
-    }
+    }, 100);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, sectors.length]);
+  }, [loading, filtered.length, query, roleCountFilter]);
 
   return (
     <section
@@ -116,17 +149,147 @@ export default function SectorsSection() {
           style={{ color: "rgba(24,26,22,0.62)" }}
         >
           {sectors.length} sectors actively tracking external talent right
-          now — explore the kinds of roles we see in each.
+          now — search or filter to explore the kinds of roles we see in
+          each.
         </p>
       </div>
 
+      {/* ==================== FILTER BAR ==================== */}
+      <div className="relative z-10 mx-auto mt-6 max-w-[1320px] px-5 sm:mt-8 sm:px-10">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          {/* Search input */}
+          <div
+            className="
+              group relative flex flex-1 items-center gap-2.5
+              rounded-full border bg-white/60 px-4 py-2.5
+              transition-all duration-200
+              focus-within:border-[var(--public-teal)]
+              focus-within:bg-white
+              focus-within:ring-[3px]
+              focus-within:ring-[rgba(31,74,68,0.14)]
+              sm:max-w-md
+            "
+            style={{ borderColor: "var(--public-line)" }}
+          >
+            <span
+              aria-hidden="true"
+              className="shrink-0 transition-colors duration-200 group-focus-within:text-[var(--public-teal)]"
+              style={{ color: "rgba(24,26,22,0.4)" }}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search sectors or roles — e.g. python, healthcare, sales…"
+              aria-label="Search sectors or roles"
+              className="
+                min-w-0 flex-1 bg-transparent text-[14px]
+                outline-none placeholder:text-[rgba(24,26,22,0.4)]
+              "
+              style={{ color: "rgba(24,26,22,0.9)" }}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium transition-colors hover:bg-[rgba(24,26,22,0.06)]"
+                style={{ color: "rgba(24,26,22,0.55)" }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          {/* Role-count filter */}
+          <div
+            className="inline-flex items-center gap-1 rounded-full border bg-white/60 p-1"
+            style={{ borderColor: "var(--public-line)" }}
+          >
+            {(
+              [
+                { value: "all" as const, label: "All" },
+                { value: "small" as const, label: "1–3 roles" },
+                { value: "large" as const, label: "4+ roles" },
+              ]
+            ).map((opt) => {
+              const active = roleCountFilter === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setRoleCountFilter(opt.value)}
+                  className="
+                    rounded-full px-3 py-1.5 text-[11.5px] font-medium
+                    transition-all duration-200
+                  "
+                  style={{
+                    background: active
+                      ? "var(--public-teal)"
+                      : "transparent",
+                    color: active
+                      ? "var(--public-paper)"
+                      : "rgba(24,26,22,0.65)",
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Results count / Clear filters */}
+          <div className="flex items-center gap-2 sm:ml-auto">
+            {hasActiveFilters ? (
+              <>
+                <span
+                  className="text-[12px] font-medium tabular-nums"
+                  style={{ color: "rgba(24,26,22,0.55)" }}
+                >
+                  {filtered.length} of {sectors.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-[12px] font-medium underline underline-offset-2 transition-colors hover:text-[var(--public-teal)]"
+                  style={{ color: "rgba(24,26,22,0.55)" }}
+                >
+                  Clear filters
+                </button>
+              </>
+            ) : (
+              <span
+                className="text-[12px] font-medium tabular-nums"
+                style={{ color: "rgba(24,26,22,0.55)" }}
+              >
+                {sectors.length} sectors
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* ==================== CAROUSEL ==================== */}
-      <div className="relative mt-8 pb-10 sm:mt-12 sm:pb-16">
+      <div className="relative mt-6 pb-10 sm:mt-8 sm:pb-16">
         {/* Left arrow */}
         <button
           type="button"
           onClick={() => scrollByCard(-1)}
-          disabled={!canScrollLeft}
+          disabled={!canScrollLeft || filtered.length === 0}
           aria-label="Scroll left"
           className="
             absolute left-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2
@@ -158,7 +321,7 @@ export default function SectorsSection() {
         <button
           type="button"
           onClick={() => scrollByCard(1)}
-          disabled={!canScrollRight}
+          disabled={!canScrollRight || filtered.length === 0}
           aria-label="Scroll right"
           className="
             absolute right-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2
@@ -186,7 +349,7 @@ export default function SectorsSection() {
           </svg>
         </button>
 
-        {/* ============ Scroller ============ */}
+        {/* ============ Scroller — LOADING ============ */}
         {loading && (
           <div className="mx-auto flex max-w-[1320px] gap-3 overflow-hidden px-5 sm:gap-4 sm:px-10">
             {[0, 1, 2, 3, 4].map((i) => (
@@ -204,7 +367,8 @@ export default function SectorsSection() {
           </div>
         )}
 
-        {!loading && sectors.length > 0 && (
+        {/* ============ Scroller — RESULTS ============ */}
+        {!loading && filtered.length > 0 && (
           <div
             ref={scrollerRef}
             className="
@@ -217,7 +381,7 @@ export default function SectorsSection() {
               msOverflowStyle: "none",
             }}
           >
-            {sectors.map((sector, i) => (
+            {filtered.map((sector, i) => (
               <SectorCard
                 key={sector.name}
                 sector={sector}
@@ -231,6 +395,7 @@ export default function SectorsSection() {
           </div>
         )}
 
+        {/* ============ Empty state — no sectors at all ============ */}
         {!loading && sectors.length === 0 && !error && (
           <p
             className="px-6 text-center text-[14px]"
@@ -238,6 +403,47 @@ export default function SectorsSection() {
           >
             No sectors yet.
           </p>
+        )}
+
+        {/* ============ Empty state — filter has no results ============ */}
+        {!loading && sectors.length > 0 && filtered.length === 0 && (
+          <div
+            className="mx-auto mt-4 max-w-md rounded-2xl border border-dashed p-8 text-center"
+            style={{ borderColor: "var(--public-line)" }}
+          >
+            <p
+              className="text-[14px]"
+              style={{ color: "rgba(24,26,22,0.6)" }}
+            >
+              No sectors match{" "}
+              {query.trim() && (
+                <span
+                  style={{ color: "rgba(24,26,22,0.85)", fontWeight: 500 }}
+                >
+                  “{query.trim()}”
+                </span>
+              )}
+              {query.trim() && roleCountFilter !== "all" && " with "}
+              {roleCountFilter !== "all" && (
+                <span
+                  style={{ color: "rgba(24,26,22,0.85)", fontWeight: 500 }}
+                >
+                  {roleCountFilter === "small"
+                    ? "1–3 roles"
+                    : "4+ roles"}
+                </span>
+              )}
+              .
+            </p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-3 text-[13px] font-medium underline underline-offset-2 transition-colors hover:text-[var(--public-teal)]"
+              style={{ color: "rgba(24,26,22,0.7)" }}
+            >
+              Clear filters
+            </button>
+          </div>
         )}
 
         {!loading && error && (
@@ -250,9 +456,9 @@ export default function SectorsSection() {
         )}
 
         {/* ============ Dot pagination ============ */}
-        {!loading && sectors.length > 0 && (
+        {!loading && filtered.length > 0 && (
           <div className="mt-6 flex items-center justify-center gap-2 sm:mt-8">
-            {sectors.map((sector, i) => (
+            {filtered.map((sector, i) => (
               <button
                 key={sector.name}
                 type="button"
@@ -292,7 +498,7 @@ export default function SectorsSection() {
 }
 
 /* ============================================================
-   SectorCard — same style as before, responsive only
+   SectorCard — unchanged (only `index` used for badge)
    ============================================================ */
 function SectorCard({
   sector,
@@ -334,7 +540,7 @@ function SectorCard({
             : "0 10px 30px -20px rgba(24,26,22,0.25)",
         }}
       >
-        {/* ---------- Badge + heart row ---------- */}
+        {/* Badge + heart */}
         <div className="flex items-center justify-between px-4 pt-4">
           <span
             className="rounded-full px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.14em]"
@@ -367,7 +573,7 @@ function SectorCard({
           </button>
         </div>
 
-        {/* ---------- Sector "product" visual — circular ordinal badge ---------- */}
+        {/* Ordinal visual */}
         <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4">
           <div
             aria-hidden="true"
@@ -377,7 +583,6 @@ function SectorCard({
                 "radial-gradient(circle at 50% 45%, rgba(217,169,78,0.14), transparent 65%)",
             }}
           />
-
           <div
             className="
               relative flex h-28 w-28 items-center justify-center rounded-full
@@ -414,7 +619,7 @@ function SectorCard({
           </div>
         </div>
 
-        {/* ---------- Card body ---------- */}
+        {/* Body */}
         <div className="px-4 pb-4">
           <h3
             className="text-[16px] font-semibold leading-tight tracking-tight"
