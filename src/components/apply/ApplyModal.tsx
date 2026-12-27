@@ -755,13 +755,8 @@ export default function ApplyModal() {
                         <select
                           id="m-role"
                           value={role}
-                          onChange={(e) => {
-                            setRole(e.target.value);
-                            if (e.target.value !== "Other") {
-                              setCustomRole("");
-                            }
-                          }}
-                          disabled={!sector || sectorRoles.length === 0}
+                          onChange={(e) => setRole(e.target.value)}
+                          disabled={!sector}
                           className={`mt-2 ${fieldBase}`}
                         >
                           {!sector ? (
@@ -776,11 +771,7 @@ export default function ApplyModal() {
                                   : "Select the closest role"}
                               </option>
                               {sectorRoles.map((r) => (
-                                <option
-                                  key={r}
-                                  value={r}
-                                  className="text-[#12333c]"
-                                >
+                                <option key={r} value={r} className="text-[#12333c]">
                                   {r}
                                 </option>
                               ))}
@@ -791,25 +782,30 @@ export default function ApplyModal() {
                           )}
                         </select>
 
-                        {role === "Other" && (
-                          <div className="mt-3">
-                            <input
-                              id="m-role-custom"
-                              type="text"
-                              value={customRole}
-                              onChange={(e) => setCustomRole(e.target.value)}
-                              placeholder="Type your role — e.g. DevOps Engineer"
-                              autoComplete="off"
-                              autoFocus
-                              maxLength={200}
-                              className={`${fieldBase} ${errors.role ? "border-red-400" : ""}`}
-                            />
-                          </div>
-                        )}
-
-                        <div className={errorClass}>
-                          {errors.role ?? ""}
+                        {/* Manual role input — always visible */}
+                        <div className="mt-3">
+                          <label
+                            htmlFor="m-role-custom"
+                            className="block font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-[#8ba3a8]"
+                          >
+                            Or type the role manually{" "}
+                            <span className="normal-case tracking-normal text-[#7e979c]">
+                              (optional — overrides the dropdown above)
+                            </span>
+                          </label>
+                          <input
+                            id="m-role-custom"
+                            type="text"
+                            value={customRole}
+                            onChange={(e) => setCustomRole(e.target.value)}
+                            placeholder="e.g. DevOps Engineer, Platform Architect…"
+                            autoComplete="off"
+                            maxLength={200}
+                            className={`mt-1.5 ${fieldBase} ${errors.role ? "border-red-400" : ""}`}
+                          />
                         </div>
+
+                        <div className={errorClass}>{errors.role ?? ""}</div>
                       </div>
                     </div>
                   )}
