@@ -507,14 +507,16 @@ export default function Hero({ onProcessClick }: HeroProps) {
             </div>
           )}
 
-          {/* ==================== MOBILE — FLOATING PARTNER CHIP on hero ==================== */}
+          {/* ==================== MOBILE — INLINE PARTNER CHIP ==================== */}
+          {/* Flows naturally after the middle grid — no absolute positioning,
+              so it can't overlap the "Join the talent pool" CTA. */}
           {hasSlides && slide && (
-            <div className="absolute bottom-3 left-3 z-20 md:hidden">
+            <div className="relative z-10 px-3 pb-3 md:hidden">
               <a
                 href={slide?.website || undefined}
                 target={slide?.website ? "_blank" : undefined}
                 rel={slide?.website ? "noopener noreferrer" : undefined}
-                className="group flex items-center gap-2 rounded-full p-1 pr-3 backdrop-blur-md transition-transform duration-300 hover:-translate-y-0.5"
+                className="group inline-flex items-center gap-2 rounded-full p-1 pr-3 backdrop-blur-md transition-transform duration-300 hover:-translate-y-0.5"
                 style={{
                   background: "rgba(10,12,10,0.6)",
                   border: "1px solid rgba(246,243,236,0.16)",
@@ -538,8 +540,17 @@ export default function Hero({ onProcessClick }: HeroProps) {
                     />
                   )}
                 </span>
-                <span className="max-w-[110px] truncate text-[11.5px] font-semibold" style={{ color: "#ffffff" }}>
+                <span
+                  className="max-w-[140px] truncate text-[11.5px] font-semibold"
+                  style={{ color: "#ffffff" }}
+                >
                   {slide?.title}
+                </span>
+                <span
+                  className="ml-1 text-[9px] uppercase tracking-[0.14em]"
+                  style={{ color: "rgba(246,243,236,0.6)" }}
+                >
+                  Partner
                 </span>
               </a>
             </div>
