@@ -344,17 +344,35 @@ export default function Hero({ onProcessClick }: HeroProps) {
 
           {/* ==================== HEADLINE ==================== */}
           <div className="relative z-10 px-3 pt-2 text-center sm:px-10 sm:pt-6">
-            <h1
-              className="mx-auto max-w-[16ch] text-[clamp(22px,5.4vw,46px)] font-semibold leading-[1.08] tracking-tight"
-              style={{
-                color: "var(--public-paper)",
-                textShadow: "0 2px 30px rgba(0,0,0,0.35)",
-              }}
-            >
-              We check.
-              <br />
-              You hire.
-            </h1>
+            <h2 className="mt-3 leading-[0.95]">
+                <span
+                  className="block text-[clamp(24px,5.2vw,62px)] font-light tracking-tight"
+                  style={{
+                    fontFamily: "'Fraunces', serif",
+                    color: "rgba(24,26,22,0.72)",
+                  }}
+                >
+                  We check.
+                </span>
+                <span
+                  className="mt-1 block text-[clamp(28px,6vw,76px)] font-extrabold uppercase tracking-tight"
+                  style={{ color: "rgba(24,26,22,0.9)" }}
+                >
+                  you
+                  <span
+                    className="relative ml-1 inline-block"
+                    style={{ color: "var(--public-teal)" }}
+                  >
+                    hire.
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-1 -z-10 h-2 rounded-sm"
+                      style={{ background: "rgba(31,74,68,0.14)" }}
+                    />
+                  </span>
+                  .
+                </span>
+              </h2>
           </div>
 
           {/* ==================== MIDDLE ==================== */}
