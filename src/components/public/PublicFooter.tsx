@@ -216,11 +216,11 @@ export default function PublicFooter() {
             </span>
 
             <a
-              href="mailto:talent@prevet.com"
+              href="mailto:talent@vethabesha.com"
               className="underline-offset-4 transition-colors hover:underline"
               style={{ color: "rgba(246,243,236,0.65)" }}
             >
-              talent@prevet.com
+              talent@vethabesha.com
             </a>
           </div>
         </div>

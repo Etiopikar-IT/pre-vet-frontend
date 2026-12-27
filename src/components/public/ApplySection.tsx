@@ -1163,8 +1163,8 @@ export default function ApplySection() {
                         </svg>
                       }
                       label="Email"
-                      value="talent@prevet.com"
-                      href="mailto:talent@prevet.com"
+                      value="talent@vethabesha.com"
+                      href="mailto:talent@vethabesha.com"
                     />
                   </div>
 
