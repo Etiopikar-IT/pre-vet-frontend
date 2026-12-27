@@ -65,7 +65,17 @@ export default function ApplyModal() {
   const [careerStatus, setCareerStatus] = useState("");
   const [experienceLevel, setExperienceLevel] = useState("");
   const [location, setLocation] = useState("");
-  const [workMode, setWorkMode] = useState("");
+
+  /* ---------- Work mode — MULTI-SELECT ---------- */
+  const [workModes, setWorkModes] = useState<string[]>([]);
+
+  const toggleWorkMode = (value: string) => {
+    setWorkModes((prev) =>
+      prev.includes(value)
+        ? prev.filter((v) => v !== value)
+        : [...prev, value],
+    );
+  };
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -157,7 +167,7 @@ export default function ApplyModal() {
     setCareerStatus("");
     setExperienceLevel("");
     setLocation("");
-    setWorkMode("");
+    setWorkModes([]);
     setErrors({});
     setSubmitted(false);
     setConsentOpen(false);
@@ -197,14 +207,11 @@ export default function ApplyModal() {
       return;
     }
 
-    // Email is locked in
     setEmail(trimmed);
 
     if (res.exists) {
-      // Existing profile → show confirmation
       setUpdatePromptOpen(true);
     } else {
-      // New candidate → go straight to the full form
       setConfirmedUpdate(false);
       setEmailStepOpen(false);
     }
@@ -223,7 +230,6 @@ export default function ApplyModal() {
   };
 
   const handleCancelUpdatePrompt = () => {
-    // Back to email step — allow them to try another email
     setUpdatePromptOpen(false);
   };
 
@@ -364,7 +370,10 @@ export default function ApplyModal() {
     formData.append("career_status", careerStatus);
     formData.append("experience_level", experienceLevel);
     formData.append("location", location);
-    if (workMode) formData.append("work_mode", workMode);
+    // Multi-select work mode — comma-separated
+    if (workModes.length > 0) {
+      formData.append("work_mode", workModes.join(","));
+    }
     if (telegram) formData.append("telegram", telegram.trim());
     if (link) formData.append("link", link.trim());
     if (message) formData.append("message", message.trim());
@@ -403,7 +412,7 @@ export default function ApplyModal() {
     setCareerStatus("");
     setExperienceLevel("");
     setLocation("");
-    setWorkMode("");
+    setWorkModes([]);
     setErrors({});
     setStep(0);
   };
@@ -782,7 +791,6 @@ export default function ApplyModal() {
                           )}
                         </select>
 
-                        {/* Custom role input — appears when "Other" is picked */}
                         {role === "Other" && (
                           <div className="mt-3">
                             <input
@@ -889,25 +897,22 @@ export default function ApplyModal() {
                         </div>
                       </div>
 
+                      {/* ===== WORK MODE — MULTI-SELECT ===== */}
                       <div>
                         <span className={labelClass}>
                           Work mode{" "}
                           <span className="normal-case tracking-normal text-[#7e979c]">
-                            (optional)
+                            (select all that apply)
                           </span>
                         </span>
                         <div className="mt-2 flex flex-col gap-2">
                           {CONFIG.workModes.map((mode) => {
-                            const active = workMode === mode.value;
+                            const active = workModes.includes(mode.value);
                             return (
                               <button
                                 key={mode.value}
                                 type="button"
-                                onClick={() =>
-                                  setWorkMode((prev) =>
-                                    prev === mode.value ? "" : mode.value,
-                                  )
-                                }
+                                onClick={() => toggleWorkMode(mode.value)}
                                 className={`flex h-[56px] cursor-pointer items-center gap-4 rounded-xl px-4 transition-colors duration-150 ${
                                   active
                                     ? "bg-[#f6d9ac] text-[#1b2a2f] shadow-[0_6px_20px_rgba(246,217,172,0.18)]"
@@ -935,6 +940,19 @@ export default function ApplyModal() {
                             );
                           })}
                         </div>
+                        {workModes.length > 0 && (
+                          <p className="mt-2 text-[11px] text-[#8ba3a8]">
+                            Selected:{" "}
+                            {workModes
+                              .map(
+                                (v) =>
+                                  CONFIG.workModes.find(
+                                    (m) => m.value === v,
+                                  )?.label ?? v,
+                              )
+                              .join(", ")}
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
