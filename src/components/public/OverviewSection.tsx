@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import Reveal from "./Reveal";
 import { useApplyModal } from "../apply/ApplyModalContext";
-import  phonephoto from "../../../src/assets/company_face.png"
+import  phonephoto from "../../../src/assets/overview.png"
 
 export default function OverviewSection() {
   const { open: openApply } = useApplyModal();
@@ -76,96 +76,114 @@ export default function OverviewSection() {
             {/* <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[420px] md:mx-0"> */}
              <div className="relative mx-auto w-full max-w-[430px] sm:max-w-[440px] md:mx-0"> 
               {/* Main image card */}
-              <div
-                className="
-                  relative aspect-[5/4] max-h-[280px] w-full overflow-hidden
-                  rounded-[24px] sm:aspect-[4/5] sm:max-h-none sm:rounded-[36px]
-                  shadow-[0_30px_60px_-30px_rgba(24,26,22,0.45)]
-                "
-                style={{ background: "rgba(24,26,22,0.08)" }}
-              >
-                <img
-                  src={phonephoto}
-                  alt="Ethiopian professionals collaborating"
-                  className="h-full w-full object-cover"
-                  loading="lazy"
-                />
+             <div
+  className="
+    relative aspect-[5/4] max-h-[280px] w-full overflow-hidden
+    rounded-[24px] sm:aspect-[4/5] sm:max-h-none sm:rounded-[36px]
+    shadow-[0_30px_60px_-30px_rgba(24,26,22,0.45)]
+  "
+  style={{ background: "rgba(24,26,22,0.08)" }}
+>
+  <img
+    src={phonephoto}
+    alt="Ethiopian professionals collaborating"
+    className="h-full w-full object-cover"
+    loading="lazy"
+  />
 
-                {/* Soft bottom gradient */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-28 sm:h-40"
-                  style={{
-                    background:
-                      "linear-gradient(to top, rgba(12,24,20,0.72), transparent)",
-                  }}
-                />
+  {/* Dominant dark linear gradient — 0.9 alpha */}
+  <div
+    aria-hidden="true"
+    className="absolute inset-0"
+    style={{
+      background:
+        "linear-gradient(135deg, rgba(12,24,20,0.90) 0%, rgba(12,24,20,0.78) 30%, rgba(12,24,20,0.55) 55%, rgba(12,24,20,0.85) 100%)",
+    }}
+  />
+  {/* Top fade */}
+  <div
+    aria-hidden="true"
+    className="absolute inset-x-0 top-0 h-2/5"
+    style={{
+      background:
+        "linear-gradient(to bottom, rgba(12,24,20,0.35) 0%, rgba(12,24,20,0) 100%)",
+    }}
+  />
+  {/* Bottom fade for stat chip */}
+  <div
+    aria-hidden="true"
+    className="absolute inset-x-0 bottom-0 h-28 sm:h-40"
+    style={{
+      background:
+        "linear-gradient(to top, rgba(12,24,20,0.92) 0%, rgba(12,24,20,0.6) 45%, rgba(12,24,20,0) 100%)",
+    }}
+  />
 
-                {/* Soft inner ring */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-[24px] sm:rounded-[36px]"
-                  style={{
-                    boxShadow:
-                      "inset 0 0 0 1px rgba(255,255,255,0.25), inset 0 0 60px rgba(24,26,22,0.14)",
-                  }}
-                />
+  {/* Soft inner ring */}
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-0 rounded-[24px] sm:rounded-[36px]"
+    style={{
+      boxShadow:
+        "inset 0 0 0 1px rgba(255,255,255,0.25), inset 0 0 60px rgba(24,26,22,0.14)",
+    }}
+  />
 
-                {/* Gold accent bar */}
-                <span
-                  aria-hidden="true"
-                  className="absolute left-4 top-4 h-8 w-1 rounded-full sm:left-5 sm:top-5 sm:h-10"
-                  style={{ background: "var(--public-gold)" }}
-                />
+  {/* Gold accent bar */}
+  <span
+    aria-hidden="true"
+    className="absolute left-4 top-4 h-8 w-1 rounded-full sm:left-5 sm:top-5 sm:h-10"
+    style={{ background: "var(--public-gold)" }}
+  />
 
-                {/* Floating stat chip */}
-                <div
-                  className="
-                    absolute bottom-3 left-3 right-3 flex items-center gap-2.5
-                    rounded-2xl px-3 py-2 backdrop-blur-md
-                    sm:bottom-6 sm:left-6 sm:right-auto sm:gap-3 sm:px-4 sm:py-3
-                  "
-                  style={{
-                    background: "rgba(12,24,20,0.55)",
-                    border: "1px solid rgba(246,243,236,0.14)",
-                  }}
-                >
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9"
-                    style={{
-                      background: "var(--public-gold)",
-                      color: "var(--public-ink)",
-                    }}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-3 w-3 sm:h-4 sm:w-4"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p
-                      className="text-[11px] font-semibold leading-tight sm:text-[12.5px]"
-                      style={{ color: "var(--public-paper)" }}
-                    >
-                      VET ሐበሻ bench
-                    </p>
-                    <p
-                      className="mt-0.5 text-[9.5px] sm:text-[11px]"
-                      style={{ color: "rgba(246,243,236,0.65)" }}
-                    >
-                      Ready before the role opens
-                    </p>
-                  </div>
-                </div>
-              </div>
+  {/* Floating stat chip */}
+  <div
+    className="
+      absolute bottom-3 left-3 right-3 flex items-center gap-2.5
+      rounded-2xl px-3 py-2 backdrop-blur-md
+      sm:bottom-6 sm:left-6 sm:right-auto sm:gap-3 sm:px-4 sm:py-3
+    "
+    style={{
+      background: "rgba(12,24,20,0.55)",
+      border: "1px solid rgba(246,243,236,0.14)",
+    }}
+  >
+    <span
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9"
+      style={{
+        background: "var(--public-gold)",
+        color: "var(--public-ink)",
+      }}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-3 w-3 sm:h-4 sm:w-4"
+      >
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </span>
+    <div>
+      <p
+        className="text-[11px] font-semibold leading-tight sm:text-[12.5px]"
+        style={{ color: "var(--public-paper)" }}
+      >
+        VET ሐበሻ bench
+      </p>
+      <p
+        className="mt-0.5 text-[9.5px] sm:text-[11px]"
+        style={{ color: "rgba(246,243,236,0.65)" }}
+      >
+        Ready before the role opens
+      </p>
+    </div>
+  </div>
+</div>
 
               {/* Offset gold frame — hidden on small screens */}
               <span
