@@ -350,7 +350,7 @@ export default function Hero({ onProcessClick }: HeroProps) {
             </div>
 
             {/* ==================== CENTER STAGE ==================== */}
-            <div className="pointer-events-none absolute bottom-0 left-1/2 z-[8] h-[clamp(470px,52vh,560px)] w-[clamp(680px,58vw,900px)] -translate-x-1/2 max-md:h-[400px] max-md:w-[calc(100%-16px)] max-md:max-w-[420px]">
+<div className="pointer-events-none absolute bottom-0 left-1/2 z-[8] h-[clamp(470px,52vh,560px)] w-[clamp(680px,58vw,900px)] -translate-x-1/2 max-md:bottom-auto max-md:top-[calc(env(safe-area-inset-top)+360px)] max-md:h-[400px] max-md:w-[calc(100%-16px)] max-md:max-w-[420px]">
               {/* ghost left */}
               <div className="vh-hide-mobile absolute left-0 top-[19%] h-[24%] w-[12%] rounded-[22px] border border-white/80 bg-[linear-gradient(135deg,rgba(246,243,236,0.9),rgba(220,224,220,0.55))] opacity-90 [transform:rotateY(42deg)_rotateZ(-8deg)]">
                 <img src={mainBg} alt="" className="h-full w-full object-cover [filter:grayscale(100%)_brightness(1.3)_contrast(0.75)]" />
