@@ -4,7 +4,7 @@ import { CONFIG } from "./config";
 import { useApplyModal } from "../apply/ApplyModalContext";
 import { useData } from "../../hooks/useData";
 import { endpoints } from "../../api/endpoints";
-import type { PublicStats, VetHabeshaProfile, Partner } from "../../types";
+import type { PublicStats,  Partner } from "../../types";
 import PromoVideoModal from "../aboutus/PromoVideoModal";
 import mainBg from "../../assets/main_bg.jpg";
 import heroPortrait from "../../assets/hero_check.png";
