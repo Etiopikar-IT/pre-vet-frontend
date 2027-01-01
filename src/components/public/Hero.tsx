@@ -46,10 +46,10 @@ export default function Hero({ onProcessClick }: HeroProps) {
   const { data: stats, loading: statsLoading } = useData<PublicStats>(
     endpoints.accounts.publicStats,
   );
-  const { data: profile } = useData<VetHabeshaProfile>(
-    endpoints.aboutus.vetHabeshaProfile,
-  );
-  const { data: partners, loading: partnersLoading } = useData<Partner[]>(
+  // const { data: profile } = useData<VetHabeshaProfile>(
+  //   endpoints.aboutus.vetHabeshaProfile,
+  // );
+  const { data: partners } = useData<Partner[]>(
     endpoints.aboutus.partners,
   );
 
