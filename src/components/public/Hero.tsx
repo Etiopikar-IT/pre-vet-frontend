@@ -261,17 +261,17 @@ export default function Hero({ onProcessClick }: HeroProps) {
                   </svg>
                 </button>
                 <button
-                  type="button"
-                  onClick={() => setPromoOpen(true)}
-                  className="inline-flex cursor-pointer items-center justify-center gap-[9px] rounded-full border border-[rgba(12,30,24,0.12)] bg-[rgba(246,243,236,0.88)] py-[7px] pl-[7px] pr-[18px] font-[inherit] text-[13.5px] font-medium text-[#0c1e18] shadow-[0_4px_12px_rgba(12,30,24,0.04)] transition-colors duration-200 hover:bg-white active:scale-[0.98] max-md:min-h-[48px] max-md:w-full max-md:max-w-[320px] max-md:justify-center max-md:py-2 max-md:text-[14px]"
-                >
-                  <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#0c1e18] text-[#f6f3ec] max-md:h-7 max-md:w-7">
-                    <svg className="ml-px h-[9px] w-[9px]" viewBox="0 0 10 12" fill="none">
-                      <path d="M1.5 1.5L8.5 6L1.5 10.5V1.5Z" fill="currentColor" />
-                    </svg>
-                  </span>
-                  How vetting works
-                </button>
+                type="button"
+                onClick={() => setPromoOpen(true)}
+                className="inline-flex cursor-pointer items-center justify-center gap-[9px] rounded-full border border-[rgba(12,30,24,0.12)] bg-[rgba(246,243,236,0.88)] py-[7px] pl-[7px] pr-[18px] font-[inherit] text-[13.5px] font-medium text-[#0c1e18] shadow-[0_4px_12px_rgba(12,30,24,0.04)] transition-colors duration-200 hover:bg-white active:scale-[0.98] max-md:mb-4 max-md:min-h-[48px] max-md:w-full max-md:max-w-[320px] max-md:justify-center max-md:py-2 max-md:text-[14px]"
+              >
+                <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#0c1e18] text-[#f6f3ec] max-md:h-7 max-md:w-7">
+                  <svg className="ml-px h-[9px] w-[9px]" viewBox="0 0 10 12" fill="none">
+                    <path d="M1.5 1.5L8.5 6L1.5 10.5V1.5Z" fill="currentColor" />
+                  </svg>
+                </span>
+                How vetting works
+              </button>
               </div>
             </section>
 
