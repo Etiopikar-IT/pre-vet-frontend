@@ -174,11 +174,10 @@ export default function OverviewSection() {
         />
 
         {/* Main composition — full width, small gutter */}
-        <div className="relative z-10 w-full px-4 py-12 sm:px-8 sm:py-16 lg:px-12">
-          <div className="grid items-start gap-8 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-14 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:gap-20">
-            {/* LEFT: portrait, capped so it never stretches */}
+        <div className="relative z-10 w-full px-4 pb-6 pt-10 sm:px-8 sm:py-16 lg:px-12">
+          <div className="grid items-start gap-4 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-14 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:gap-20">
             <Reveal>
-              <div className="relative mx-auto h-[460px] w-full max-w-[480px] sm:h-[540px] md:h-[620px]">
+              <div className="relative mx-auto aspect-[4/5] w-full max-w-[480px] md:aspect-auto md:h-[620px]">
                 <div className="ov-portrait-mask ov-portrait-overlay relative h-full w-full overflow-hidden">
                   <img
                     src={phonephoto}
