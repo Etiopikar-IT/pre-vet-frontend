@@ -68,12 +68,12 @@ export default function OverviewSection() {
   }
 
   .ov-portrait-img {
-    filter: grayscale(100%) contrast(1.02) brightness(1.0);
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center top;
-  }
+  filter: contrast(1.02) brightness(1.04) saturate(1.05);
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+}
 
   /* Blurred bottom fade layer */
   .ov-portrait-blur-bottom {
@@ -176,67 +176,69 @@ export default function OverviewSection() {
         <div className="relative z-10 w-full px-4 pb-4 pt-8 sm:px-8 sm:py-16 lg:px-12">
           <div className="grid items-start gap-3 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-14 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:gap-20">
             {/* LEFT: portrait — natural height on mobile, fixed 620px on desktop */}
-            <Reveal>
-              <div className="relative mx-auto w-full max-w-[480px] md:h-[620px]">
-                <div className="ov-portrait-mask ov-portrait-overlay relative h-full w-full overflow-hidden">
-                  <img
-                    src={phonephoto}
-                    alt="Ethiopian professionals collaborating"
-                    className="ov-portrait-img h-auto md:h-full"
-                    loading="lazy"
-                  />
+<Reveal>
+  <div className="relative mx-auto w-full max-w-[480px] md:h-[620px]">
+    <div className="ov-portrait-mask ov-portrait-overlay relative h-full w-full overflow-hidden">
+      <img
+        src={phonephoto}
+        alt="Ethiopian professionals collaborating"
+        className="ov-portrait-img h-auto md:h-full"
+        loading="lazy"
+      />
 
-                  <div aria-hidden="true" className="ov-portrait-blur-bottom" />
+      <div aria-hidden="true" className="ov-portrait-blur-bottom" />
 
-                  {/* Stat chip */}
-<div className="absolute inset-x-0 bottom-[3%] z-20 flex justify-center px-4 sm:bottom-[26%]">
-  <div
-    className="flex w-[280px] items-center gap-2.5 rounded-2xl px-3 py-2.5 sm:w-[450px] sm:gap-4 sm:px-6 sm:py-4"
-    style={{
-      background: "rgba(12,24,20,0.72)",
-      border: "1px solid rgba(246,243,236,0.18)",
-      boxShadow: "0 18px 40px -16px rgba(0,0,0,0.55)",
-    }}
-  >
-    <span
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12"
-      style={{
-        background: "var(--public-gold)",
-        color: "var(--public-ink)",
-      }}
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-3.5 w-3.5 sm:h-5 sm:w-5"
-      >
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-    </span>
-    <div className="min-w-0 leading-tight">
-      <p
-        className="truncate text-[12.5px] font-semibold sm:text-[17px]"
-        style={{ color: "var(--public-paper)" }}
-      >
-        VET ሐበሻ bench
-      </p>
-      <p
-        className="mt-0.5 text-[10.5px] sm:mt-1 sm:text-[13px]"
-        style={{ color: "rgba(246,243,236,0.72)" }}
-      >
-        Ready before the role opens
-      </p>
+      {/* Stat chip — lighter background so the image isn't darkened */}
+      <div className="absolute inset-x-0 bottom-[3%] z-20 flex justify-center px-4 sm:bottom-[26%]">
+        <div
+          className="flex w-[280px] items-center gap-2.5 rounded-2xl px-3 py-2.5 sm:w-[450px] sm:gap-4 sm:px-6 sm:py-4"
+          style={{
+            background: "rgba(255,255,255,0.78)",
+            border: "1px solid rgba(24,26,22,0.12)",
+            boxShadow: "0 14px 30px -16px rgba(0,0,0,0.35)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+          }}
+        >
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12"
+            style={{
+              background: "var(--public-gold)",
+              color: "var(--public-ink)",
+            }}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-3.5 w-3.5 sm:h-5 sm:w-5"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p
+              className="truncate text-[12.5px] font-semibold sm:text-[17px]"
+              style={{ color: "rgba(24,26,22,0.9)" }}
+            >
+              VET ሐበሻ bench
+            </p>
+            <p
+              className="mt-0.5 text-[10.5px] sm:mt-1 sm:text-[13px]"
+              style={{ color: "rgba(24,26,22,0.6)" }}
+            >
+              Ready before the role opens
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-</div>
-                </div>
-              </div>
-            </Reveal>
+</Reveal>
 
             {/* RIGHT: editorial text + top-right fact cards */}
             <Reveal>
