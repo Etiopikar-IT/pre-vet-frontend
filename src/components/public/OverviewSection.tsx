@@ -43,29 +43,30 @@ export default function OverviewSection() {
 
   return (
     <>
-      <style>{`
-  /* Mask: TOP stays solid/crisp, ONLY bottom fades out */
+<style>{`
+  /* Mask: top fades in softly, bottom fades out, sides feather */
   .ov-portrait-mask {
     background: #EBE9E4;
     -webkit-mask-image:
-      linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+      linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+      linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
     mask-composite: intersect;
   }
+
+  /* Overlay: bottom fade only — no side gradients, no shadow seam */
   .ov-portrait-overlay::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 48%, rgba(235,233,228,0.18) 62%, rgba(235,233,228,0.65) 78%, #EBE9E4 92%, #EBE9E4 100%),
-      linear-gradient(to right, #EBE9E4 0%, rgba(235,233,228,0.65) 12%, rgba(235,233,228,0.12) 32%, rgba(235,233,228,0) 55%),
-      linear-gradient(to left, #EBE9E4 0%, rgba(235,233,228,0.65) 12%, rgba(235,233,228,0.12) 32%, rgba(235,233,228,0) 55%);
+      linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 48%, rgba(235,233,228,0.18) 62%, rgba(235,233,228,0.65) 78%, #EBE9E4 92%, #EBE9E4 100%);
   }
+
   .ov-portrait-img {
     filter: grayscale(100%) contrast(1.02) brightness(1.0);
     width: 100%;
@@ -116,17 +117,15 @@ export default function OverviewSection() {
     .ov-portrait-mask {
       background: #EBE9E4;
       -webkit-mask-image:
-        linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%),
-        linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+        linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+        linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
       mask-image:
-        linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%),
-        linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+        linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+        linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
     }
     .ov-portrait-overlay::after {
       background:
-        linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 50%, rgba(235,233,228,0.22) 64%, rgba(235,233,228,0.7) 80%, #EBE9E4 94%, #EBE9E4 100%),
-        linear-gradient(to right, #EBE9E4 0%, rgba(235,233,228,0.6) 12%, rgba(235,233,228,0.14) 34%, rgba(235,233,228,0) 58%),
-        linear-gradient(to left, #EBE9E4 0%, rgba(235,233,228,0.6) 12%, rgba(235,233,228,0.14) 34%, rgba(235,233,228,0) 58%);
+        linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 50%, rgba(235,233,228,0.22) 64%, rgba(235,233,228,0.7) 80%, #EBE9E4 94%, #EBE9E4 100%);
     }
     .ov-portrait-img {
       filter: grayscale(100%) contrast(1.02) brightness(1.0);
