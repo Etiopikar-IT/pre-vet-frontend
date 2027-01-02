@@ -43,16 +43,16 @@ export default function OverviewSection() {
 
   return (
     <>
-<style>{`
-  /* Mask: top fades in softly, bottom fades out, sides feather */
+      <style>{`
+  /* Mask: top fades in softly, bottom fades out late (88%), sides feather */
   .ov-portrait-mask {
     background: #EBE9E4;
     -webkit-mask-image:
-      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 88%, transparent 100%),
       linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+      linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 88%, transparent 100%),
       linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
     mask-composite: intersect;
   }
@@ -64,7 +64,7 @@ export default function OverviewSection() {
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 48%, rgba(235,233,228,0.18) 62%, rgba(235,233,228,0.65) 78%, #EBE9E4 92%, #EBE9E4 100%);
+      linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 55%, rgba(235,233,228,0.16) 68%, rgba(235,233,228,0.6) 82%, #EBE9E4 94%, #EBE9E4 100%);
   }
 
   .ov-portrait-img {
@@ -75,7 +75,7 @@ export default function OverviewSection() {
     object-position: center top;
   }
 
-  /* Heavy blurred bottom fade layer */
+  /* Blurred bottom fade layer */
   .ov-portrait-blur-bottom {
     position: absolute;
     inset-inline: 0;
@@ -117,15 +117,15 @@ export default function OverviewSection() {
     .ov-portrait-mask {
       background: #EBE9E4;
       -webkit-mask-image:
-        linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 88%, transparent 100%),
         linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
       mask-image:
-        linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 72%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 4%, #000 10%, #000 88%, transparent 100%),
         linear-gradient(to right, transparent 0%, rgba(0,0,0,0.15) 4%, rgba(0,0,0,0.5) 12%, #000 24%, #000 76%, rgba(0,0,0,0.5) 88%, rgba(0,0,0,0.15) 96%, transparent 100%);
     }
     .ov-portrait-overlay::after {
       background:
-        linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 50%, rgba(235,233,228,0.22) 64%, rgba(235,233,228,0.7) 80%, #EBE9E4 94%, #EBE9E4 100%);
+        linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 68%, rgba(235,233,228,0.14) 80%, rgba(235,233,228,0.5) 90%, #EBE9E4 98%, #EBE9E4 100%);
     }
     .ov-portrait-img {
       filter: grayscale(100%) contrast(1.02) brightness(1.0);
@@ -135,9 +135,9 @@ export default function OverviewSection() {
       object-position: center top;
     }
     .ov-portrait-blur-bottom {
-      height: 82%;
-      backdrop-filter: blur(36px) saturate(0.85);
-      -webkit-backdrop-filter: blur(36px) saturate(0.85);
+      height: 28%;
+      backdrop-filter: blur(20px) saturate(0.85);
+      -webkit-backdrop-filter: blur(20px) saturate(0.85);
     }
   }
 
@@ -172,67 +172,68 @@ export default function OverviewSection() {
           }}
         />
 
-        {/* Main composition — full width, small gutter */}
-        <div className="relative z-10 w-full px-4 pb-6 pt-10 sm:px-8 sm:py-16 lg:px-12">
-          <div className="grid items-start gap-4 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-14 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:gap-20">
+        {/* Main composition */}
+        <div className="relative z-10 w-full px-4 pb-4 pt-8 sm:px-8 sm:py-16 lg:px-12">
+          <div className="grid items-start gap-3 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-14 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:gap-20">
+            {/* LEFT: portrait — natural height on mobile, fixed 620px on desktop */}
             <Reveal>
-              <div className="relative mx-auto aspect-[4/5] w-full max-w-[480px] md:aspect-auto md:h-[620px]">
+              <div className="relative mx-auto w-full max-w-[480px] md:h-[620px]">
                 <div className="ov-portrait-mask ov-portrait-overlay relative h-full w-full overflow-hidden">
                   <img
                     src={phonephoto}
                     alt="Ethiopian professionals collaborating"
-                    className="ov-portrait-img"
+                    className="ov-portrait-img h-auto md:h-full"
                     loading="lazy"
                   />
 
                   <div aria-hidden="true" className="ov-portrait-blur-bottom" />
 
                   {/* Stat chip */}
-                  <div className="absolute inset-x-0 bottom-[24%] z-20 flex justify-center px-4 sm:bottom-[26%]">
-                    <div
-                      className="flex w-[340px] items-center gap-3 rounded-2xl px-4 py-3 sm:w-[450px] sm:gap-4 sm:px-6 sm:py-4"
-                      style={{
-                        background: "rgba(12,24,20,0.72)",
-                        border: "1px solid rgba(246,243,236,0.18)",
-                        boxShadow: "0 18px 40px -16px rgba(0,0,0,0.55)",
-                      }}
-                    >
-                      <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12"
-                        style={{
-                          background: "var(--public-gold)",
-                          color: "var(--public-ink)",
-                        }}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="h-4 w-4 sm:h-5 sm:w-5"
-                        >
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      </span>
-                      <div className="min-w-0 leading-tight">
-                        <p
-                          className="truncate text-[14px] font-semibold sm:text-[17px]"
-                          style={{ color: "var(--public-paper)" }}
-                        >
-                          VET ሐበሻ bench
-                        </p>
-                        <p
-                          className="mt-1 text-[11.5px] sm:text-[13px]"
-                          style={{ color: "rgba(246,243,236,0.72)" }}
-                        >
-                          Ready before the role opens
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+<div className="absolute inset-x-0 bottom-[3%] z-20 flex justify-center px-4 sm:bottom-[26%]">
+  <div
+    className="flex w-[280px] items-center gap-2.5 rounded-2xl px-3 py-2.5 sm:w-[450px] sm:gap-4 sm:px-6 sm:py-4"
+    style={{
+      background: "rgba(12,24,20,0.72)",
+      border: "1px solid rgba(246,243,236,0.18)",
+      boxShadow: "0 18px 40px -16px rgba(0,0,0,0.55)",
+    }}
+  >
+    <span
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12"
+      style={{
+        background: "var(--public-gold)",
+        color: "var(--public-ink)",
+      }}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-3.5 w-3.5 sm:h-5 sm:w-5"
+      >
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </span>
+    <div className="min-w-0 leading-tight">
+      <p
+        className="truncate text-[12.5px] font-semibold sm:text-[17px]"
+        style={{ color: "var(--public-paper)" }}
+      >
+        VET ሐበሻ bench
+      </p>
+      <p
+        className="mt-0.5 text-[10.5px] sm:mt-1 sm:text-[13px]"
+        style={{ color: "rgba(246,243,236,0.72)" }}
+      >
+        Ready before the role opens
+      </p>
+    </div>
+  </div>
+</div>
                 </div>
               </div>
             </Reveal>
@@ -517,8 +518,8 @@ export default function OverviewSection() {
             </Reveal>
           </div>
 
-          {/* Invite banner — moved up, less bottom space */}
-          <Reveal className="mt-8 sm:mt-10">
+          {/* Invite banner */}
+          <Reveal className="mt-6 sm:mt-10">
             <div
               className="
                 group relative flex flex-col gap-4 rounded-2xl border p-4
@@ -629,8 +630,8 @@ export default function OverviewSection() {
             </div>
           </Reveal>
 
-          {/* Bottom icon strip — tightened */}
-          <div className="relative mt-6 flex items-center justify-between gap-4 sm:mt-8">
+          {/* Bottom icon strip */}
+          <div className="relative mt-5 flex items-center justify-between gap-4 sm:mt-8">
             <div className="flex items-center gap-4 sm:gap-10">
               {[
                 {
@@ -788,7 +789,6 @@ function StripIcon({ name }: { name: string }) {
       return null;
   }
 }
-
 // import { useMemo, useState } from "react";
 
 // import Reveal from "./Reveal";
