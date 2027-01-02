@@ -127,13 +127,13 @@ export default function OverviewSection() {
       background:
         linear-gradient(to bottom, rgba(235,233,228,0) 0%, rgba(235,233,228,0) 68%, rgba(235,233,228,0.14) 80%, rgba(235,233,228,0.5) 90%, #EBE9E4 98%, #EBE9E4 100%);
     }
-    .ov-portrait-img {
-      filter: grayscale(100%) contrast(1.02) brightness(1.0);
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      object-position: center top;
-    }
+   .ov-portrait-img {
+    filter: contrast(1.02) brightness(1.04) saturate(1.05);
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center top;
+  }
     .ov-portrait-blur-bottom {
       height: 28%;
       backdrop-filter: blur(20px) saturate(0.85);
